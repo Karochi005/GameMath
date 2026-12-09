@@ -84,7 +84,11 @@
         <div class="flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/70 text-emerald-300 px-3.5 py-1.5 rounded-full font-orbitron text-xs sm:text-sm font-bold">
           <span>KODE ROOM:</span>
           <span id="hostRoomCode" class="text-white text-sm sm:text-base tracking-widest font-black">----</span>
+          <span id="hostPeerStatus" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" title="Menyiapkan koneksi..."></span>
         </div>
+        <button onclick="copyStudentJoinLink()" class="font-orbitron text-[11px] font-bold px-3 py-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 hover:bg-cyan-400 hover:text-slate-950 transition cursor-pointer" title="Salin link langsung terhubung ke Room ini">
+          🔗 Salin Link Siswa
+        </button>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -99,6 +103,12 @@
         </button>
       </div>
     </header>
+
+    <!-- REAL-TIME FEEDBACK TOAST BANNER ON MAIN SCREEN (FOR WRONG ANSWERS & STATUS) -->
+    <div id="hostLiveToast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-4 rounded-2xl border-2 shadow-2xl text-center animate-pop backdrop-blur-md">
+      <div id="hostToastTitle" class="font-orbitron font-black text-base sm:text-lg"></div>
+      <div id="hostToastDesc" class="text-xs sm:text-sm font-semibold mt-1"></div>
+    </div>
 
     <!-- 2A. HOST HERO SCREEN -->
     <section id="hostHero" class="host-section flex-1 flex flex-col items-center justify-center text-center py-10">
@@ -338,50 +348,60 @@
     </div>
   </div>
 
+  <!-- ==================== WRONG ANSWER REAL-TIME MODAL ON MAIN SCREEN ==================== -->
+  <div id="wrongModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="animate-pop bg-gradient-to-b from-rose-950/95 to-slate-950 border-2 border-rose-500 rounded-3xl p-8 sm:p-10 max-w-lg w-full text-center shadow-[0_0_50px_rgba(244,63,94,0.45)]">
+      <div class="text-xs font-orbitron font-bold tracking-widest text-rose-300 uppercase mb-2">🏫 SMPN 14 BAUBAU</div>
+      <div class="inline-block px-5 py-1.5 rounded-full bg-rose-500 text-white font-orbitron font-black text-xs sm:text-sm mb-4">
+        ❌ JAWABAN BELUM TEPAT!
+      </div>
+      <h2 id="modalWrongName" class="font-orbitron text-2xl sm:text-3xl font-black text-white mb-2">NAMA SISWA</h2>
+      <p id="modalWrongGame" class="text-rose-200 font-bold text-base sm:text-lg mb-5">Mencoba menjawab Game A — Jawaban belum sesuai!</p>
+      <button onclick="closeWrongModal()" class="font-orbitron font-black text-sm px-8 py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white transition cursor-pointer">
+        Lanjutkan Permainan
+      </button>
+    </div>
+  </div>
+
   <!-- ==================== CUSTOM CONFIRM MODAL (NO alert/confirm) ==================== -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-5">
-    <div class="bg-slate-900 border border-rose-500/60 rounded-2xl p-6 max-w-sm w-full text-center">
-      <h3 class="font-orbitron text-lg font-bold text-white mb-2">Reset Papan Skor?</h3>
-      <p class="text-slate-400 text-sm mb-6">Seluruh daftar pemenang saat ini akan dihapus dari layar.</p>
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-rose-500/60 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+      <h3 class="font-orbitron font-bold text-lg text-white mb-2">Hapus Papan Skor?</h3>
+      <p class="text-slate-400 text-sm mb-5">Seluruh data skor peserta SMPN 14 Baubau akan dihapus permanen.</p>
       <div class="flex gap-3 justify-center">
-        <button onclick="closeConfirmModal()" class="px-5 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm cursor-pointer">Batal</button>
-        <button onclick="executeClearScores()" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm cursor-pointer">Ya, Hapus</button>
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Batal</button>
+        <button onclick="executeClearScores()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">Ya, Hapus</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== APPLICATION LOGIC ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Optional Cloud Firestore Sync (works seamlessly alongside PeerJS & BroadcastChannel)
     let db = null;
-    let appId = typeof __app_id !== 'undefined' ? __app_id : 'mathverse-smpn14-baubau';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'mathverse-smpn14-baubau';
 
-    async function initFirebaseIfAvailable() {
+    async function initCloudSync() {
       try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        if (typeof __firebase_config !== 'undefined') {
           const firebaseConfig = JSON.parse(__firebase_config);
           const app = initializeApp(firebaseConfig);
           const auth = getAuth(app);
+          db = getFirestore(app);
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
             await signInWithCustomToken(auth, __initial_auth_token);
           } else {
             await signInAnonymously(auth);
           }
-          db = getFirestore(app);
         }
-      } catch (err) {
-        console.warn("Berjalan dalam mode PeerJS/Lokal:", err);
+      } catch (e) {
+        console.warn("Cloud fallback active:", e);
       }
     }
-    initFirebaseIfAvailable();
+    initCloudSync();
 
-    // ==================== BANK PAKET SOAL (PAKET 1, 2, 3) ====================
-    // Soal terkunci pada paket aktif agar siswa bisa kembali melanjutkan jawaban yang tertunda,
-    // namun panitia bisa berpindah ke Paket 2 / Paket 3 melalui tombol "Ganti Paket Soal Baru".
     const GAME_META = {
       A: { badge: "GAME A", title: "Triangle Matrix", time: 60 },
       B: { badge: "GAME B", title: "Hexa Core", time: 90 },
@@ -390,6 +410,45 @@
       E: { badge: "GAME E", title: "Vault Padlock", time: 90 },
       F: { badge: "GAME F", title: "V-Sequence", time: 75 }
     };
+
+    // Audio Synthesizer for Win & Wrong Effects
+    function playWinFanfare() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.11);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.11);
+          osc.stop(ctx.currentTime + i * 0.11 + 0.45);
+        });
+      } catch (e) {}
+    }
+
+    function playWrongBuzzer() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [220, 175];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.18);
+          gain.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.18);
+          osc.stop(ctx.currentTime + i * 0.18 + 0.35);
+        });
+      } catch (e) {}
+    }
 
     const QUESTION_SETS = [
       // ==================== PAKET 1 ====================
@@ -531,24 +590,16 @@
     let peerConns = [];
     let studentHostConn = null;
 
-    // Audio Synthesizer for Win Effect
-    function playWinFanfare() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.11);
-          gain.gain.setValueAtTime(0.22, ctx.currentTime + i * 0.11);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.45);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.11);
-          osc.stop(ctx.currentTime + i * 0.11 + 0.45);
-        });
-      } catch (e) {}
+    // ==================== AUTO-DETECT URL ROOM PARAMETER ====================
+    const urlParams = new URLSearchParams(window.location.search);
+    const autoRoomParam = urlParams.get('room');
+    if (autoRoomParam && autoRoomParam.trim().length >= 4) {
+      setTimeout(() => {
+        selectRole('student');
+        const cleanCode = autoRoomParam.trim().toUpperCase().substring(0, 4);
+        document.getElementById('studentRoomInput').value = cleanCode;
+        setTimeout(() => connectStudentToRoom(), 400);
+      }, 100);
     }
 
     // ==================== ROLE INITIALIZATION ====================
@@ -570,22 +621,46 @@
       loadLocalScores();
       renderLeaderboard();
 
-      // 1. Setup PeerJS Host
-      try {
-        peer = new Peer('MATHVERSE14-' + hostRoomCode);
-        peer.on('connection', (conn) => {
-          peerConns.push(conn);
-          conn.on('open', () => {
-            conn.send({ type: 'SYNC_STATE', state: activeSyncState });
-          });
-          conn.on('data', (payload) => handleHostIncomingData(payload));
-        });
-      } catch (e) { console.warn("PeerJS init:", e); }
+      const statusDot = document.getElementById('hostPeerStatus');
 
-      // 2. Setup BroadcastChannel
+      function startHostPeer() {
+        try {
+          if (peer) peer.destroy();
+          peer = new Peer('MATHVERSE14-' + hostRoomCode, {
+            debug: 1,
+            config: {
+              iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' }
+              ]
+            }
+          });
+          peer.on('open', () => {
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+            statusDot.title = 'Server Room Online & Siap Menerima Jawaban';
+          });
+          peer.on('connection', (conn) => {
+            peerConns.push(conn);
+            conn.on('open', () => {
+              conn.send({ type: 'SYNC_STATE', state: activeSyncState });
+              showHostToast('📱 Perangkat Siswa Terhubung!', 'Ponsel siswa berhasil tersambung ke Room ' + hostRoomCode, 'info');
+            });
+            conn.on('data', (payload) => handleHostIncomingData(payload));
+          });
+          peer.on('disconnected', () => {
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+            peer.reconnect();
+          });
+          peer.on('error', (err) => {
+            console.warn('PeerJS Host Error:', err);
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+          });
+        } catch (e) { console.warn("PeerJS init:", e); }
+      }
+      startHostPeer();
+
       bc.onmessage = (ev) => handleHostIncomingData(ev.data);
 
-      // 3. Setup Firestore Listener
       setTimeout(() => {
         if (db) {
           syncHostStateToCloud();
@@ -594,14 +669,41 @@
             snap.docChanges().forEach((change) => {
               if (change.type === 'added') {
                 const d = change.doc.data();
-                if (d.createdAt && (Date.now() - d.createdAt < 25000)) {
-                  handleHostIncomingData({ type: 'STUDENT_WIN', ...d });
+                if (d.createdAt && (Date.now() - d.createdAt < 30000)) {
+                  handleHostIncomingData(d);
                 }
               }
             });
           });
         }
       }, 1000);
+    }
+
+    window.copyStudentJoinLink = function() {
+      const baseUrl = window.location.href.split('?')[0];
+      const fullLink = `${baseUrl}?room=${hostRoomCode}`;
+      const tempInput = document.createElement('input');
+      tempInput.value = fullLink;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showHostToast('🔗 Link Siswa Disalin!', `Bagikan link dengan Kode Room ${hostRoomCode} ke ponsel siswa.`, 'info');
+    };
+
+    function showHostToast(title, desc, variant = 'info') {
+      const toast = document.getElementById('hostLiveToast');
+      const titleEl = document.getElementById('hostToastTitle');
+      const descEl = document.getElementById('hostToastDesc');
+      titleEl.textContent = title;
+      descEl.textContent = desc;
+      if (variant === 'error') {
+        toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-4 rounded-2xl border-2 border-rose-500 bg-rose-950/95 text-rose-100 shadow-2xl text-center animate-pop backdrop-blur-md';
+      } else {
+        toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-4 rounded-2xl border-2 border-cyan-400 bg-slate-900/95 text-cyan-100 shadow-2xl text-center animate-pop backdrop-blur-md';
+      }
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4000);
     }
 
     async function syncHostStateToCloud() {
@@ -617,39 +719,72 @@
       }
     }
 
-    let processedWinIds = new Set();
+    let processedEventIds = new Set();
     function handleHostIncomingData(data) {
-      if (!data || data.type !== 'STUDENT_WIN') return;
-      const winId = data.winId || (data.name + '_' + data.gameKey + '_' + data.timestamp);
-      if (processedWinIds.has(winId)) return;
-      processedWinIds.add(winId);
+      if (!data) return;
+      const eventId = data.winId || data.eventId || (data.name + '_' + data.gameKey + '_' + data.createdAt);
+      if (processedEventIds.has(eventId)) return;
+      processedEventIds.add(eventId);
 
-      // Hitung skor berdasarkan sisa waktu (500 poin dasar + sisa detik * 10 poin)
-      const currentRemaining = document.getElementById('hostArena').classList.contains('hidden')
-        ? GAME_META[data.gameKey].time
-        : Math.max(0, timeLeft);
+      if (data.type === 'STUDENT_WRONG') {
+        playWrongBuzzer();
+        const gameLabel = `${GAME_META[data.gameKey].badge}: ${data.gameTitle}`;
+        document.getElementById('modalWrongName').textContent = `${data.name} (${data.kelas})`;
+        document.getElementById('modalWrongGame').textContent = `Jawaban "${data.submittedAnswer}" pada ${gameLabel} BELUM TEPAT!`;
+        document.getElementById('wrongModal').classList.remove('hidden');
+        return;
+      }
 
-      const calculatedScore = 500 + (currentRemaining * 10);
-      const formattedRemaining = formatSeconds(currentRemaining);
+      if (data.type === 'STUDENT_WIN') {
+        const currentRemaining = document.getElementById('hostArena').classList.contains('hidden')
+          ? GAME_META[data.gameKey].time
+          : Math.max(0, timeLeft);
 
-      clearInterval(timerInterval);
+        const calculatedScore = 500 + (currentRemaining * 10);
+        const formattedRemaining = formatSeconds(currentRemaining);
+        const gameShortLabel = `${GAME_META[data.gameKey].badge} (${data.gameTitle})`;
 
-      const entry = {
-        name: data.name,
-        kelas: data.kelas,
-        gameLabel: `${GAME_META[data.gameKey].badge}: ${data.gameTitle}`,
-        remainingStr: formattedRemaining,
-        score: calculatedScore,
-        timestamp: Date.now()
-      };
+        clearInterval(timerInterval);
 
-      scoresList.push(entry);
-      scoresList.sort((a, b) => b.score - a.score);
-      localStorage.setItem('mathverse14_scores', JSON.stringify(scoresList));
-      renderLeaderboard();
+        const existingIdx = scoresList.findIndex(
+          item => item.name.toLowerCase() === data.name.toLowerCase() && item.kelas === data.kelas
+        );
 
-      showWinnerCelebration(entry);
+        if (existingIdx !== -1) {
+          const existing = scoresList[existingIdx];
+          if (!existing.solvedGames.includes(gameShortLabel)) {
+            existing.solvedGames.push(gameShortLabel);
+            existing.score += calculatedScore;
+            existing.remainingStr = formattedRemaining;
+          }
+        } else {
+          scoresList.push({
+            name: data.name,
+            kelas: data.kelas,
+            solvedGames: [gameShortLabel],
+            remainingStr: formattedRemaining,
+            score: calculatedScore,
+            timestamp: Date.now()
+          });
+        }
+
+        scoresList.sort((a, b) => b.score - a.score);
+        localStorage.setItem('mathverse14_scores', JSON.stringify(scoresList));
+        renderLeaderboard();
+
+        showWinnerCelebration({
+          name: data.name,
+          kelas: data.kelas,
+          gameLabel: gameShortLabel,
+          remainingStr: formattedRemaining,
+          score: calculatedScore
+        });
+      }
     }
+
+    window.closeWrongModal = function() {
+      document.getElementById('wrongModal').classList.add('hidden');
+    };
 
     window.switchHostSection = function(secId) {
       document.querySelectorAll('.host-section').forEach(el => el.classList.add('hidden'));
@@ -692,6 +827,10 @@
       document.getElementById('menuSetBadge').textContent = setName.toUpperCase();
       document.getElementById('arenaSetLabel').textContent = setName;
       document.getElementById('heroSetLabel').textContent = setName;
+
+      if (showToast) {
+        showHostToast('🔄 Paket Soal Diganti!', `Sekarang menggunakan ${setName} untuk seluruh Game A–F.`, 'info');
+      }
 
       if (relaunchCurrent && currentGameKey) {
         launchGame(currentGameKey);
@@ -868,7 +1007,11 @@
 
     function loadLocalScores() {
       try {
-        scoresList = JSON.parse(localStorage.getItem('mathverse14_scores') || '[]');
+        const raw = JSON.parse(localStorage.getItem('mathverse14_scores') || '[]');
+        scoresList = raw.map(item => ({
+          ...item,
+          solvedGames: Array.isArray(item.solvedGames) ? item.solvedGames : (item.gameLabel ? [item.gameLabel] : [])
+        }));
         scoresList.sort((a, b) => b.score - a.score);
       } catch (e) { scoresList = []; }
     }
@@ -884,7 +1027,11 @@
           <td class="py-4 px-5 font-orbitron font-black text-amber-400">#${idx + 1}</td>
           <td class="py-4 px-5 font-bold text-white">${s.name}</td>
           <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-purple-500/20 border border-purple-400/50 text-purple-200 font-bold text-xs">${s.kelas}</span></td>
-          <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-cyan-400/20 text-cyan-300 font-orbitron font-bold text-xs">${s.gameLabel}</span></td>
+          <td class="py-4 px-5">
+            <div class="flex flex-wrap gap-1.5">
+              ${(s.solvedGames || []).map(g => `<span class="px-2.5 py-1 rounded-md bg-cyan-400/20 border border-cyan-400/40 text-cyan-300 font-orbitron font-bold text-xs">${g}</span>`).join('')}
+            </div>
+          </td>
           <td class="py-4 px-5 font-orbitron text-emerald-300 text-sm">${s.remainingStr || '-'}</td>
           <td class="py-4 px-5 text-right font-orbitron font-black text-amber-300">${s.score}</td>
         </tr>
@@ -907,6 +1054,7 @@
     // ==================== STUDENT LOGIC (PONSEL SISWA) ====================
     let connectedRoomCode = '';
     let studentSetIndex = 0;
+    let isPeerConnected = false;
 
     function initStudentSession() {
       bc.onmessage = (ev) => {
@@ -924,24 +1072,41 @@
         return;
       }
       connectedRoomCode = code;
-      banner.textContent = `Menghubungkan ke Room ${code}...`;
+      isPeerConnected = false;
+      banner.textContent = `⏳ Menghubungkan ke Room ${code}...`;
 
-      // 1. PeerJS Connection
       try {
         if (peer) peer.destroy();
-        peer = new Peer();
+        peer = new Peer({
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+          }
+        });
         peer.on('open', () => {
-          studentHostConn = peer.connect('MATHVERSE14-' + code);
+          studentHostConn = peer.connect('MATHVERSE14-' + code, { reliable: true });
           studentHostConn.on('open', () => {
-            banner.textContent = `✅ Terhubung ke Room ${code}!`;
+            isPeerConnected = true;
+            banner.className = 'bg-emerald-500/15 border border-emerald-400 rounded-xl px-4 py-2.5 text-center text-xs sm:text-sm font-bold text-emerald-300 mb-5';
+            banner.textContent = `✅ Terhubung ke Room ${code}! Siap mengirim jawaban.`;
           });
           studentHostConn.on('data', (d) => {
             if (d && d.type === 'SYNC_STATE') applyStudentSync(d.state);
           });
+          studentHostConn.on('close', () => {
+            isPeerConnected = false;
+            banner.className = 'bg-amber-500/15 border border-amber-400 rounded-xl px-4 py-2.5 text-center text-xs sm:text-sm font-bold text-amber-200 mb-5';
+            banner.textContent = `⚠️ Koneksi terputus. Tekan HUBUNGKAN ulang.`;
+          });
+        });
+        peer.on('error', (err) => {
+          banner.className = 'bg-rose-500/15 border border-rose-500 rounded-xl px-4 py-2.5 text-center text-xs sm:text-sm font-bold text-rose-200 mb-5';
+          banner.textContent = `❌ Room ${code} tidak ditemukan. Periksa kode di layar iPad!`;
         });
       } catch (e) {}
 
-      // 2. Firestore Listener (if available)
       if (db) {
         try {
           const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
@@ -959,9 +1124,31 @@
       if (typeof state.setIndex === 'number') studentSetIndex = state.setIndex;
       document.getElementById('studentGameSelect').value = state.key;
       const setLabel = QUESTION_SETS[studentSetIndex]?.name || 'Paket 1';
-      document.getElementById('studentActiveGameBanner').textContent = `Soal Aktif: Game ${state.key} — ${state.title} (${setLabel})`;
+      document.getElementById('studentActiveGameBanner').className = 'bg-emerald-500/15 border border-emerald-400 rounded-xl px-4 py-2.5 text-center text-xs sm:text-sm font-bold text-emerald-300 mb-5';
+      document.getElementById('studentActiveGameBanner').textContent = `✅ Tersinkron: Game ${state.key} — ${state.title} (${setLabel})`;
       document.getElementById('studentFeedbackBox').classList.add('hidden');
       document.getElementById('studentAnswerInput').value = '';
+    }
+
+    async function dispatchPayloadToHost(payload) {
+      bc.postMessage(payload);
+
+      if (studentHostConn && studentHostConn.open) {
+        studentHostConn.send(payload);
+      } else if (connectedRoomCode && peer && !peer.destroyed) {
+        const retryConn = peer.connect('MATHVERSE14-' + connectedRoomCode, { reliable: true });
+        retryConn.on('open', () => {
+          studentHostConn = retryConn;
+          retryConn.send(payload);
+        });
+      }
+
+      if (db && connectedRoomCode) {
+        try {
+          const winsCol = collection(db, 'artifacts', appId, 'public', 'data', 'room_' + connectedRoomCode + '_wins');
+          await addDoc(winsCol, payload);
+        } catch (err) {}
+      }
     }
 
     window.handleStudentSubmit = async function(e) {
@@ -979,7 +1166,13 @@
         return;
       }
 
-      // Ambil kunci jawaban dari paket soal aktif yang tersinkronisasi
+      if (!connectedRoomCode) {
+        fb.className = 'mt-4 p-3.5 rounded-xl text-center text-sm font-bold bg-amber-500/20 border border-amber-400 text-amber-200';
+        fb.textContent = '⚠️ Masukkan 4 huruf KODE ROOM di atas dan tekan HUBUNGKAN dulu!';
+        fb.classList.remove('hidden');
+        return;
+      }
+
       const activeSet = QUESTION_SETS[studentSetIndex] || QUESTION_SETS[0];
       const expected = activeSet[gameKey].answer;
 
@@ -987,39 +1180,40 @@
         ? (rawAns === expected)
         : (Number(rawAns) === Number(expected));
 
+      const eventId = `${name}_${kelas}_${gameKey}_${Date.now()}`;
+
       if (isCorrect) {
         fb.className = 'mt-4 p-3.5 rounded-xl text-center text-sm font-bold bg-emerald-500/20 border border-emerald-400 text-emerald-300';
         fb.textContent = `🎉 BENAR! Hebat ${name} (${kelas}), lihat layar utama sekarang!`;
         fb.classList.remove('hidden');
 
-        const winId = `${name}_${kelas}_${gameKey}_${Date.now()}`;
-        const winPayload = {
+        await dispatchPayloadToHost({
           type: 'STUDENT_WIN',
-          winId: winId,
+          eventId: eventId,
+          winId: eventId,
           name: name,
           kelas: kelas,
           gameKey: gameKey,
           gameTitle: GAME_META[gameKey].title,
           createdAt: Date.now()
-        };
-
-        bc.postMessage(winPayload);
-        if (studentHostConn && studentHostConn.open) {
-          studentHostConn.send(winPayload);
-        }
-
-        if (db && connectedRoomCode) {
-          try {
-            const winsCol = collection(db, 'artifacts', appId, 'public', 'data', 'room_' + connectedRoomCode + '_wins');
-            await addDoc(winsCol, winPayload);
-          } catch (err) {}
-        }
+        });
 
         document.getElementById('studentAnswerInput').value = '';
       } else {
         fb.className = 'mt-4 p-3.5 rounded-xl text-center text-sm font-bold bg-rose-500/20 border border-rose-500 text-rose-300';
-        fb.textContent = `❌ Jawaban belum tepat, coba periksa kembali hitunganmu!`;
+        fb.textContent = `❌ Jawaban "${rawAns}" belum tepat! Status terkirim ke layar utama.`;
         fb.classList.remove('hidden');
+
+        await dispatchPayloadToHost({
+          type: 'STUDENT_WRONG',
+          eventId: eventId,
+          name: name,
+          kelas: kelas,
+          gameKey: gameKey,
+          gameTitle: GAME_META[gameKey].title,
+          submittedAnswer: rawAns,
+          createdAt: Date.now()
+        });
       }
     };
   </script>
