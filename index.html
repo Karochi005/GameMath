@@ -100,10 +100,13 @@
       </div>
     </header>
 
-    <!-- REAL-TIME FEEDBACK TOAST BANNER ON MAIN SCREEN (FOR WRONG ANSWERS & STATUS) -->
-    <div id="hostLiveToast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-4 rounded-2xl border-2 shadow-2xl text-center animate-pop backdrop-blur-md">
-      <div id="hostToastTitle" class="font-orbitron font-black text-base sm:text-lg"></div>
-      <div id="hostToastDesc" class="text-xs sm:text-sm font-semibold mt-1"></div>
+    <!-- REAL-TIME CENTER OVERLAY TOAST ON MAIN SCREEN (FOR CORRECT & WRONG ANSWERS) -->
+    <div id="hostLiveToast" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none bg-slate-950/60 backdrop-blur-sm">
+      <div id="hostToastCard" class="w-full max-w-2xl px-8 py-10 rounded-3xl border-4 shadow-2xl text-center animate-pop">
+        <div id="hostToastIcon" class="text-6xl sm:text-7xl mb-4"></div>
+        <div id="hostToastTitle" class="font-orbitron font-black text-2xl sm:text-4xl tracking-wide leading-tight"></div>
+        <div id="hostToastDesc" class="text-base sm:text-xl font-bold mt-3 leading-relaxed"></div>
+      </div>
     </div>
 
     <!-- 2A. HOST HERO SCREEN -->
@@ -638,6 +641,8 @@
     let toastTimeout = null;
     function showHostToast(title, desc, variant = 'info') {
       const toast = document.getElementById('hostLiveToast');
+      const card = document.getElementById('hostToastCard');
+      const iconEl = document.getElementById('hostToastIcon');
       const titleEl = document.getElementById('hostToastTitle');
       const descEl = document.getElementById('hostToastDesc');
       titleEl.textContent = title;
@@ -645,14 +650,17 @@
       if (toastTimeout) clearTimeout(toastTimeout);
 
       if (variant === 'error') {
-        toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-4 rounded-2xl border-2 border-rose-500 bg-rose-950/95 text-rose-100 shadow-[0_0_40px_rgba(244,63,94,0.5)] text-center animate-pop backdrop-blur-md';
+        iconEl.textContent = '❌';
+        card.className = 'w-full max-w-2xl px-8 py-10 rounded-3xl border-4 border-rose-500 bg-rose-950/95 text-rose-100 shadow-[0_0_70px_rgba(244,63,94,0.75)] text-center animate-pop';
       } else if (variant === 'success') {
-        toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-5 rounded-2xl border-2 border-emerald-400 bg-emerald-950/95 text-emerald-100 shadow-[0_0_45px_rgba(16,185,129,0.55)] text-center animate-pop backdrop-blur-md';
+        iconEl.textContent = '🎉🏆🎉';
+        card.className = 'w-full max-w-2xl px-8 py-10 rounded-3xl border-4 border-emerald-400 bg-emerald-950/95 text-emerald-100 shadow-[0_0_80px_rgba(16,185,129,0.8)] text-center animate-pop';
       } else {
-        toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-4 rounded-2xl border-2 border-cyan-400 bg-slate-900/95 text-cyan-100 shadow-2xl text-center animate-pop backdrop-blur-md';
+        iconEl.textContent = '⚡';
+        card.className = 'w-full max-w-2xl px-8 py-10 rounded-3xl border-4 border-cyan-400 bg-slate-900/95 text-cyan-100 shadow-[0_0_60px_rgba(34,211,238,0.6)] text-center animate-pop';
       }
       toast.classList.remove('hidden');
-      toastTimeout = setTimeout(() => toast.classList.add('hidden'), 4500);
+      toastTimeout = setTimeout(() => toast.classList.add('hidden'), 4000);
     }
 
     async function syncHostStateToAll() {
