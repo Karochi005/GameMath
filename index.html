@@ -9,426 +9,238 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
   <style>
-    :root {
-      --bg-dark: #060914;
-      --bg-card: #0f162b;
-      --neon-cyan: #00f3ff;
-      --neon-purple: #b537f2;
-      --neon-green: #00ff88;
-      --neon-gold: #ffd700;
-      --neon-red: #ff3b5c;
-    }
-
     body {
-      background: radial-gradient(circle at 50% 0%, #152247 0%, var(--bg-dark) 78%);
-      color: #f0f4ff;
       font-family: 'Plus Jakarta Sans', sans-serif;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background-image: 
+      background-color: #060914;
+      color: #f0f4ff;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(24, 38, 84, 0.85) 0%, rgba(6, 9, 20, 1) 75%),
         linear-gradient(rgba(0, 243, 255, 0.04) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0, 243, 255, 0.04) 1px, transparent 1px);
-      background-size: 40px 40px;
-      pointer-events: none;
-      z-index: 0;
+      background-size: 100% 100%, 40px 40px, 40px 40px;
     }
-
     .font-orbitron { font-family: 'Orbitron', sans-serif; }
-
-    .neon-title {
-      background: linear-gradient(90deg, #ffffff 0%, var(--neon-cyan) 50%, var(--neon-purple) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 24px rgba(0, 243, 255, 0.35));
+    .neon-cyan-glow { box-shadow: 0 0 28px rgba(0, 243, 255, 0.45); }
+    .neon-green-glow { box-shadow: 0 0 40px rgba(0, 255, 136, 0.45); }
+    .tri-up { clip-path: polygon(50% 0%, 0% 100%, 100% 100%); }
+    .tri-down { clip-path: polygon(0% 0%, 100% 0%, 50% 100%); }
+    @keyframes popScale {
+      0% { transform: scale(0.75); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
     }
-
-    .cyber-card {
-      background: linear-gradient(160deg, rgba(20, 30, 62, 0.92), rgba(10, 15, 34, 0.95));
-      border: 1px solid rgba(0, 243, 255, 0.28);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(8px);
-    }
-
-    .cyber-card-hover {
-      transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .cyber-card-hover:hover {
-      transform: translateY(-5px);
-      border-color: var(--neon-cyan);
-      box-shadow: 0 14px 34px rgba(0, 243, 255, 0.25);
-    }
-
-    .btn-neon-cyan {
-      background: linear-gradient(135deg, var(--neon-cyan), #0077ff);
-      color: #040814;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 900;
-      box-shadow: 0 0 28px rgba(0, 243, 255, 0.45);
-      transition: all 0.2s ease;
-    }
-    .btn-neon-cyan:hover {
-      transform: scale(1.03);
-      box-shadow: 0 0 42px rgba(0, 243, 255, 0.75);
-    }
-
-    .btn-neon-purple {
-      background: linear-gradient(135deg, var(--neon-purple), #6a11cb);
-      color: #ffffff;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 800;
-      box-shadow: 0 0 24px rgba(181, 55, 242, 0.4);
-      transition: all 0.2s ease;
-    }
-    .btn-neon-purple:hover {
-      transform: scale(1.03);
-      box-shadow: 0 0 38px rgba(181, 55, 242, 0.7);
-    }
-
-    /* Triangle Matrix Grid */
-    .tri-grid {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(46px, 74px));
-      gap: 8px;
-      justify-content: center;
-    }
-    .tri-cell {
-      aspect-ratio: 1.1;
-      background: rgba(0, 243, 255, 0.16);
-      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      padding-bottom: 10%;
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(1.1rem, 2.5vw, 1.45rem);
-      font-weight: 800;
-      color: #ffffff;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .tri-cell.invert {
-      clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-      align-items: flex-start;
-      padding-top: 10%;
-      background: rgba(181, 55, 242, 0.25);
-    }
-    .tri-cell.marked {
-      background: rgba(0, 255, 136, 0.35);
-      color: var(--neon-green);
-    }
-
-    /* Hexa Core Grid */
-    .hex-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(76px, 152px));
-      gap: 12px;
-      justify-content: center;
-    }
-    .hex-cell {
-      background: linear-gradient(145deg, #18254c, #0c1328);
-      border: 2px solid var(--neon-cyan);
-      border-radius: 16px;
-      padding: 16px 6px;
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(0.85rem, 2vw, 1.15rem);
-      font-weight: 700;
-      color: #ffffff;
-      box-shadow: 0 4px 16px rgba(0, 243, 255, 0.15);
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .hex-cell.marked {
-      border-color: var(--neon-green);
-      background: rgba(0, 255, 136, 0.18);
-    }
-
-    /* V-Sequence Layout */
-    .v-container {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      gap: 6px;
-      flex-wrap: wrap;
-      padding: 10px 0;
-    }
-    .v-node {
-      width: 48px;
-      height: 48px;
-      border: 2px solid var(--neon-cyan);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 800;
-      font-size: 1.15rem;
-      background: rgba(0, 243, 255, 0.08);
-      transition: transform 0.2s;
-    }
-    .v-node.mystery {
-      background: var(--neon-gold);
-      color: #040814;
-      border-color: #ffffff;
-      box-shadow: 0 0 18px rgba(255, 215, 0, 0.6);
-      font-size: 1.3rem;
-    }
-
-    @keyframes pulseDanger {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.06); }
-    }
-    .timer-danger {
-      color: var(--neon-red) !important;
-      border-color: var(--neon-red) !important;
-      background: rgba(255, 59, 92, 0.16) !important;
-      animation: pulseDanger 0.7s infinite;
-    }
-
-    @keyframes popIn {
-      from { transform: scale(0.7); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-    .animate-pop {
-      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
+    .animate-pop { animation: popScale 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
   </style>
 </head>
-<body class="relative z-10 flex flex-col min-h-screen">
+<body class="min-h-screen flex flex-col selection:bg-cyan-400 selection:text-slate-950">
 
-  <!-- ==================== 1. ROLE SELECTOR SCREEN ==================== -->
-  <main id="roleSelectorScreen" class="flex-1 flex flex-col items-center justify-center p-6 text-center max-w-4xl mx-auto w-full">
-    <div class="inline-block px-5 py-2 rounded-full border border-purple-500/60 bg-purple-500/15 text-purple-200 text-xs sm:text-sm font-extrabold tracking-widest uppercase mb-4">
-      PORSENI EDITION • SMPN 14 BAUBAU
+  <!-- ==================== 0. ROLE / DEVICE SELECTOR SCREEN ==================== -->
+  <div id="roleScreen" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/60 text-cyan-300 text-xs sm:text-sm font-orbitron font-bold tracking-widest mb-3">
+      🏫 SMPN 14 BAUBAU • PORSENI EDITION
     </div>
-    <h1 class="font-orbitron text-4xl sm:text-6xl md:text-7xl font-black leading-tight neon-title mb-2">
+    <h1 class="font-orbitron text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-white via-cyan-300 to-purple-400 bg-clip-text text-transparent mb-3">
       MATHVERSE:<br>CLASH OF GENIUS
     </h1>
-    <div class="font-orbitron text-lg sm:text-2xl font-extrabold tracking-widest text-cyan-300 mb-5">
-      SMPN 14 BAUBAU
-    </div>
-    <p class="text-slate-300 text-base sm:text-lg max-w-2xl mb-10 leading-relaxed">
-      Arena Logika &amp; Numerik Siswa <strong>SMPN 14 Baubau</strong>. Pilih mode perangkat Anda: <strong>iPad / PID</strong> sebagai layar soal utama atau <strong>Ponsel Siswa</strong> untuk mengirimkan jawaban secara <em>real-time</em>.
+    <p class="text-slate-300 max-w-xl text-sm sm:text-base mb-8 leading-relaxed">
+      Arena Kompetisi Logika &amp; Numerik Siswa <strong class="text-cyan-300">SMPN 14 Baubau</strong>. Pilih mode tampilan perangkat yang sedang Anda gunakan:
     </p>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl">
-      <!-- Tombol Layar Utama -->
-      <button onclick="selectRole('host')" class="cyber-card cyber-card-hover p-8 rounded-3xl text-left flex flex-col justify-between group cursor-pointer border-2 border-cyan-400/50">
-        <div>
-          <div class="w-14 h-14 rounded-2xl bg-cyan-400/20 border border-cyan-400 flex items-center justify-center text-3xl mb-5">
-            🖥️
-          </div>
-          <span class="text-xs font-orbitron font-bold tracking-widest text-cyan-300 uppercase">Mode Proyektor / Panitia</span>
-          <h2 class="font-orbitron text-2xl font-black text-white mt-1 mb-3 group-hover:text-cyan-300 transition">
-            LAYAR UTAMA (iPad / PID)
-          </h2>
-          <p class="text-slate-400 text-sm leading-relaxed">
-            Menampilkan 6 Arena Game (A–F), Kode Room otomatis, Timer, efek Konfeti kemenangan, dan Papan Skor langsung.
-          </p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl w-full">
+      <!-- Option 1: Host / iPad / PID -->
+      <button onclick="selectRole('host')" class="group text-left bg-slate-900/90 hover:bg-slate-800/95 border-2 border-cyan-400/50 hover:border-cyan-300 rounded-3xl p-7 transition-all duration-200 hover:-translate-y-1 neon-cyan-glow cursor-pointer">
+        <div class="w-14 h-14 rounded-2xl bg-cyan-400/20 border border-cyan-400 flex items-center justify-center text-3xl mb-4">
+          🖥️
         </div>
-        <div class="mt-6 inline-flex items-center gap-2 font-orbitron text-sm font-bold text-cyan-400">
-          BUKA LAYAR UTAMA <span>→</span>
-        </div>
+        <div class="font-orbitron text-xs font-bold text-cyan-400 tracking-wider mb-1">PERANGKAT UTAMA</div>
+        <h2 class="font-orbitron text-xl sm:text-2xl font-extrabold text-white mb-2">Layar Utama (iPad / PID)</h2>
+        <p class="text-slate-400 text-sm leading-relaxed">
+          Menampilkan arena Game A–F, Kode Room otomatis, timer hitung mundur, perayaan konfeti pemenang, dan Papan Skor kecepatan.
+        </p>
       </button>
 
-      <!-- Tombol Panel Jawaban Siswa -->
-      <button onclick="selectRole('student')" class="cyber-card cyber-card-hover p-8 rounded-3xl text-left flex flex-col justify-between group cursor-pointer border-2 border-purple-400/50">
-        <div>
-          <div class="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-400 flex items-center justify-center text-3xl mb-5">
-            📱
-          </div>
-          <span class="text-xs font-orbitron font-bold tracking-widest text-purple-300 uppercase">Mode Peserta Maju</span>
-          <h2 class="font-orbitron text-2xl font-black text-white mt-1 mb-3 group-hover:text-purple-300 transition">
-            PANEL JAWABAN (Ponsel Siswa)
-          </h2>
-          <p class="text-slate-400 text-sm leading-relaxed">
-            Tampilan ringkas khusus ponsel untuk memasukkan Kode Room, Nama, Kelas, dan mengirimkan jawaban akhir ke layar utama.
-          </p>
+      <!-- Option 2: Student Phone -->
+      <button onclick="selectRole('student')" class="group text-left bg-slate-900/90 hover:bg-slate-800/95 border-2 border-purple-500/50 hover:border-purple-400 rounded-3xl p-7 transition-all duration-200 hover:-translate-y-1 cursor-pointer">
+        <div class="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-400 flex items-center justify-center text-3xl mb-4">
+          📱
         </div>
-        <div class="mt-6 inline-flex items-center gap-2 font-orbitron text-sm font-bold text-purple-400">
-          BUKA PANEL SISWA <span>→</span>
-        </div>
+        <div class="font-orbitron text-xs font-bold text-purple-400 tracking-wider mb-1">PERANGKAT PESERTA</div>
+        <h2 class="font-orbitron text-xl sm:text-2xl font-extrabold text-white mb-2">Panel Jawaban (Ponsel Siswa)</h2>
+        <p class="text-slate-400 text-sm leading-relaxed">
+          Digunakan siswa yang maju ke depan untuk mengisi nama, memilih kelas (VIIA–IXB), dan mengirim jawaban ke layar utama.
+        </p>
       </button>
     </div>
+  </div>
 
-    <div id="cloudStatusBadge" class="mt-8 text-xs text-slate-400 flex items-center gap-2">
-      <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" id="cloudDot"></span>
-      <span id="cloudStatusText">Menyiapkan jalur sinkronisasi antar perangkat...</span>
-    </div>
-  </main>
-
-  <!-- ==================== 2. HOST VIEW (iPad / PID) ==================== -->
-  <div id="hostView" class="hidden flex-1 flex-col max-w-6xl mx-auto w-full px-4 sm:px-8 py-5">
-    <!-- Top Navbar -->
-    <header class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-cyan-500/25">
-      <div class="flex items-center gap-3 flex-wrap">
-        <button onclick="backToRoleSelector()" class="text-xs px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-600 text-slate-300 hover:text-white">
-          ⇄ Ganti Mode
-        </button>
-        <div>
-          <div class="font-orbitron font-black text-base sm:text-lg tracking-wider text-cyan-400 leading-none">
-            ⚡ MATHVERSE // ARENA
-          </div>
-          <div class="text-[11px] font-bold tracking-widest text-purple-300 uppercase mt-1">
-            SMPN 14 BAUBAU
-          </div>
+  <!-- ==================== 1. HOST / IPAD / PID APP ==================== -->
+  <div id="hostApp" class="hidden flex-1 flex flex-col max-w-6xl w-full mx-auto px-4 sm:px-6 py-4">
+    <!-- Top Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-cyan-500/20">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-orbitron font-black text-base sm:text-lg text-cyan-400 tracking-wider">⚡ MATHVERSE</span>
+        <span class="px-3 py-1 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-200 font-bold text-xs tracking-wide">
+          🏫 SMPN 14 BAUBAU
+        </span>
+        <div class="flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/70 text-emerald-300 px-3.5 py-1.5 rounded-full font-orbitron text-xs sm:text-sm font-bold">
+          <span>KODE ROOM:</span>
+          <span id="hostRoomCode" class="text-white text-sm sm:text-base tracking-widest font-black">----</span>
         </div>
       </div>
 
-      <!-- Room Code Display -->
-      <div class="flex items-center gap-3 bg-emerald-500/15 border-2 border-emerald-400 px-4 py-2 rounded-2xl shadow-lg shadow-emerald-500/10">
-        <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">KODE ROOM:</span>
-        <span id="hostRoomCode" class="font-orbitron font-black text-xl sm:text-2xl tracking-widest text-white">----</span>
-      </div>
-
-      <!-- Navigation -->
-      <nav class="flex items-center gap-2">
-        <button onclick="switchHostSection('hostHome')" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl border border-cyan-400/50 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition">
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchHostSection('hostHero')" class="font-orbitron text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 border border-cyan-400/50 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition cursor-pointer">
           Beranda
         </button>
-        <button onclick="switchHostSection('hostMenu')" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl border border-cyan-400/50 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition">
-          Pilih Game (A-F)
+        <button onclick="switchHostSection('hostMenu')" class="font-orbitron text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 border border-cyan-400/50 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition cursor-pointer">
+          Pilih Game (A–F)
         </button>
-        <button onclick="switchHostSection('hostLeaderboard')" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl border border-amber-400/60 text-amber-300 hover:bg-amber-400 hover:text-slate-950 transition">
+        <button onclick="switchHostSection('hostScores')" class="font-orbitron text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 border border-amber-400/60 text-amber-300 hover:bg-amber-400 hover:text-slate-950 transition cursor-pointer">
           🏆 Papan Skor
         </button>
-      </nav>
+      </div>
     </header>
 
-    <!-- 2A. HOST HOME -->
-    <section id="hostHome" class="host-section flex-1 flex flex-col items-center justify-center text-center py-12">
-      <div class="inline-block px-5 py-1.5 rounded-full border border-purple-400/60 bg-purple-500/15 text-purple-200 text-xs font-bold tracking-widest uppercase mb-4">
-        PORSENI ARENA • SMPN 14 BAUBAU
+    <!-- 2A. HOST HERO SCREEN -->
+    <section id="hostHero" class="host-section flex-1 flex flex-col items-center justify-center text-center py-10">
+      <div class="inline-block px-5 py-1.5 rounded-full bg-purple-500/20 border border-purple-400 text-purple-200 font-orbitron text-xs sm:text-sm font-bold tracking-widest mb-4">
+        PORSENI SMPN 14 BAUBAU • LOGIC &amp; SPEED ARENA
       </div>
-      <h1 class="font-orbitron text-4xl sm:text-6xl md:text-7xl font-black leading-tight neon-title mb-2">
+      <h1 class="font-orbitron text-4xl sm:text-6xl lg:text-7xl font-black leading-tight bg-gradient-to-r from-white via-cyan-300 to-purple-400 bg-clip-text text-transparent mb-5">
         MATHVERSE:<br>CLASH OF GENIUS
       </h1>
-      <div class="font-orbitron text-xl sm:text-2xl font-extrabold tracking-widest text-cyan-300 mb-5">
-        SMPN 14 BAUBAU
-      </div>
-      <p class="text-slate-300 text-base sm:text-xl max-w-2xl mb-10">
-        Uji ketajaman logika, temukan pola rahasia, dan raih skor tertinggi berdasarkan kecepatan menjawabmu!
+      <p class="text-slate-300 max-w-2xl text-base sm:text-lg mb-8 leading-relaxed">
+        Tantang ketajaman logika, temukan pola tersembunyi, dan raih skor tertinggi berdasarkan <strong class="text-cyan-300">kecepatan menjawab</strong> di arena SMPN 14 Baubau!
       </p>
-      <div class="flex flex-wrap justify-center gap-4">
-        <button onclick="switchHostSection('hostMenu')" class="btn-neon-cyan text-lg sm:text-2xl px-12 py-5 rounded-2xl cursor-pointer">
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <button onclick="switchHostSection('hostMenu')" class="font-orbitron text-lg sm:text-2xl font-black px-10 py-5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 hover:scale-105 transition transform neon-cyan-glow cursor-pointer">
           🚀 MULAI MAIN
         </button>
-        <button onclick="switchHostSection('hostLeaderboard')" class="btn-neon-purple text-base sm:text-lg px-8 py-5 rounded-2xl cursor-pointer">
-          🏆 PAPAN SKOR
+        <button onclick="cycleQuestionSet(false, true)" class="font-orbitron text-sm sm:text-base font-bold px-6 py-5 rounded-2xl bg-slate-900/90 border-2 border-purple-400 text-purple-300 hover:bg-purple-400 hover:text-slate-950 transition cursor-pointer">
+          🔄 Ganti Paket Soal (<span id="heroSetLabel">Paket 1</span>)
         </button>
       </div>
     </section>
 
     <!-- 2B. HOST GAME SELECTION MENU (A - F) -->
     <section id="hostMenu" class="host-section hidden flex-1 flex flex-col justify-center py-6">
-      <div class="text-center mb-8">
+      <div class="text-center mb-6">
         <span class="text-xs font-orbitron font-bold tracking-widest text-purple-300 uppercase">SMPN 14 BAUBAU</span>
         <h2 class="font-orbitron text-2xl sm:text-3xl font-black text-cyan-400 mt-1">PILIH MISI ARENA (GAME A – F)</h2>
         <p class="text-slate-400 text-sm sm:text-base mt-1">Siswa yang maju bebas memilih salah satu misi di bawah ini. Semakin cepat menjawab, semakin tinggi skormu!</p>
+        
+        <!-- Kontrol Paket Soal (Terkunci saat siswa bolak-balik menu, hanya berubah bila panitia menekan tombol ini) -->
+        <div class="mt-4 inline-flex flex-wrap items-center justify-center gap-3 bg-slate-900/90 border border-purple-500/50 px-4 py-2 rounded-2xl">
+          <span class="text-xs font-bold text-slate-300">PAKET SOAL AKTIF:</span>
+          <span id="menuSetBadge" class="font-orbitron text-xs font-black bg-purple-500 text-white px-3 py-1 rounded-lg">PAKET 1</span>
+          <button onclick="cycleQuestionSet(false, false)" class="font-orbitron text-xs font-bold px-3.5 py-1.5 rounded-xl bg-cyan-400/20 border border-cyan-400 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition cursor-pointer">
+            🔄 Ganti Paket Soal Baru
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        <div onclick="launchGame('A')" class="cyber-card cyber-card-hover p-6 rounded-2xl cursor-pointer">
-          <span class="inline-block font-orbitron text-xs font-black bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME A</span>
+        <div onclick="launchGame('A')" class="bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/30 hover:border-cyan-400 rounded-2xl p-6 cursor-pointer transition-all hover:-translate-y-1">
+          <span class="inline-block font-orbitron text-xs font-black bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME A • 60 DETIK</span>
           <h3 class="font-orbitron text-xl font-bold text-white mb-2">Triangle Matrix</h3>
-          <p class="text-slate-400 text-sm">Jumlahkan seluruh angka dalam 18 matriks segitiga menggunakan trik pasangan sahabat 10.</p>
+          <p class="text-slate-400 text-sm">Jumlahkan seluruh angka pada 18 segitiga dengan menemukan pasangan cepatnya.</p>
         </div>
 
-        <div onclick="launchGame('B')" class="cyber-card cyber-card-hover p-6 rounded-2xl cursor-pointer">
-          <span class="inline-block font-orbitron text-xs font-black bg-purple-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME B</span>
+        <div onclick="launchGame('B')" class="bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/30 hover:border-cyan-400 rounded-2xl p-6 cursor-pointer transition-all hover:-translate-y-1">
+          <span class="inline-block font-orbitron text-xs font-black bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME B • 90 DETIK</span>
           <h3 class="font-orbitron text-xl font-bold text-white mb-2">Hexa Core</h3>
-          <p class="text-slate-400 text-sm">Hitung operasi pangkat & akar SMP pada 12 sel heksagon dan temukan total nilainya.</p>
+          <p class="text-slate-400 text-sm">Hitung operasi pangkat &amp; akar pada 12 sel heksagon dan jumlahkan hasilnya.</p>
         </div>
 
-        <div onclick="launchGame('C')" class="cyber-card cyber-card-hover p-6 rounded-2xl cursor-pointer">
-          <span class="inline-block font-orbitron text-xs font-black bg-emerald-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME C</span>
+        <div onclick="launchGame('C')" class="bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/30 hover:border-cyan-400 rounded-2xl p-6 cursor-pointer transition-all hover:-translate-y-1">
+          <span class="inline-block font-orbitron text-xs font-black bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME C • 90 DETIK</span>
           <h3 class="font-orbitron text-xl font-bold text-white mb-2">Cyber Frame</h3>
-          <p class="text-slate-400 text-sm">Hitung luas total daerah yang diarsir pada susunan persegi berlapis konsentris.</p>
+          <p class="text-slate-400 text-sm">Hitung luas daerah yang diarsir dari susunan persegi berlapis konsentris.</p>
         </div>
 
-        <div onclick="launchGame('D')" class="cyber-card cyber-card-hover p-6 rounded-2xl cursor-pointer">
-          <span class="inline-block font-orbitron text-xs font-black bg-amber-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME D</span>
+        <div onclick="launchGame('D')" class="bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/30 hover:border-cyan-400 rounded-2xl p-6 cursor-pointer transition-all hover:-translate-y-1">
+          <span class="inline-block font-orbitron text-xs font-black bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME D • 90 DETIK</span>
           <h3 class="font-orbitron text-xl font-bold text-white mb-2">Code Breaker</h3>
-          <p class="text-slate-400 text-sm">Dekripsi sandi penjumlahan huruf (Cryptarithm) menjadi bilangan 4-digit yang tepat.</p>
+          <p class="text-slate-400 text-sm">Pecahkan sandi penjumlahan huruf (Cryptarithm) tunggal menjadi bilangan 4-digit.</p>
         </div>
 
-        <div onclick="launchGame('E')" class="cyber-card cyber-card-hover p-6 rounded-2xl cursor-pointer">
-          <span class="inline-block font-orbitron text-xs font-black bg-pink-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME E</span>
+        <div onclick="launchGame('E')" class="bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/30 hover:border-cyan-400 rounded-2xl p-6 cursor-pointer transition-all hover:-translate-y-1">
+          <span class="inline-block font-orbitron text-xs font-black bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME E • 90 DETIK</span>
           <h3 class="font-orbitron text-xl font-bold text-white mb-2">Vault Padlock</h3>
-          <p class="text-slate-400 text-sm">Hitung kombinasi bangun persegi dan segitiga untuk membuka kode brankas 4-digit.</p>
+          <p class="text-slate-400 text-sm">Hitung jumlah bangun persegi dan segitiga untuk membuka kode brankas 4-digit.</p>
         </div>
 
-        <div onclick="launchGame('F')" class="cyber-card cyber-card-hover p-6 rounded-2xl cursor-pointer">
-          <span class="inline-block font-orbitron text-xs font-black bg-sky-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME F</span>
+        <div onclick="launchGame('F')" class="bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/30 hover:border-cyan-400 rounded-2xl p-6 cursor-pointer transition-all hover:-translate-y-1">
+          <span class="inline-block font-orbitron text-xs font-black bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg mb-3">GAME F • 75 DETIK</span>
           <h3 class="font-orbitron text-xl font-bold text-white mb-2">V-Sequence</h3>
-          <p class="text-slate-400 text-sm">Analisis deret angka visual berbentuk V dan temukan nilai penjumlahan A + B.</p>
+          <p class="text-slate-400 text-sm">Analisis barisan kotak berpola selang-seling dan tentukan nilai A + B.</p>
         </div>
       </div>
     </section>
 
-    <!-- 2C. HOST ACTIVE ARENA -->
-    <section id="hostArena" class="host-section hidden flex-1 flex flex-col py-5">
-      <div class="cyber-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 mb-5">
+    <!-- 2C. HOST ACTIVE ARENA SCREEN -->
+    <section id="hostArena" class="host-section hidden flex-1 flex flex-col py-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 border border-cyan-400/30 rounded-2xl px-5 py-4 mb-5">
         <div>
-          <span id="arenaBadge" class="font-orbitron text-xs font-black bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg">GAME A</span>
-          <h2 id="arenaTitle" class="font-orbitron text-xl sm:text-2xl font-black text-white mt-1">Triangle Matrix</h2>
+          <span id="arenaBadge" class="inline-block font-orbitron text-xs font-black bg-cyan-400 text-slate-950 px-3 py-0.5 rounded-md mb-1">GAME A</span>
+          <h2 id="arenaTitle" class="font-orbitron text-xl sm:text-2xl font-extrabold text-white">Triangle Matrix</h2>
         </div>
 
-        <div id="arenaTimer" class="font-orbitron text-3xl sm:text-4xl font-black text-amber-400 bg-amber-400/10 border-2 border-amber-400 px-6 py-2 rounded-2xl min-w-[140px] text-center">
-          01:00
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden sm:block">
+            <div class="text-[11px] font-bold text-slate-400 uppercase">Sisa Waktu (Bonus Skor)</div>
+            <div class="text-xs text-amber-300 font-semibold">+10 Poin / Detik Sisa</div>
+          </div>
+          <div id="arenaTimer" class="font-orbitron text-2xl sm:text-3xl font-black text-amber-300 bg-amber-400/10 border border-amber-400/60 px-5 py-2 rounded-xl min-w-[130px] text-center">
+            01:00
+          </div>
         </div>
 
         <div class="flex flex-wrap gap-2">
-          <button onclick="resetCurrentTimer()" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-cyan-400/50 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition">
+          <button onclick="cycleQuestionSet(true, false)" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-purple-400/60 text-purple-300 hover:bg-purple-400 hover:text-slate-950 transition cursor-pointer">
+            🔄 Ganti Soal Baru (<span id="arenaSetLabel">Paket 1</span>)
+          </button>
+          <button onclick="resetCurrentTimer()" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-cyan-400/50 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition cursor-pointer">
             ⏱️ Ulangi Timer
           </button>
-          <button onclick="togglePatternReveal()" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-400 hover:text-slate-950 transition">
+          <button onclick="togglePatternReveal()" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-400 hover:text-slate-950 transition cursor-pointer">
             💡 Pola &amp; Kunci
           </button>
-          <button onclick="switchHostSection('hostMenu')" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-500 text-slate-200 hover:bg-slate-700 transition">
+          <button onclick="switchHostSection('hostMenu')" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-500 text-slate-200 hover:bg-slate-700 transition cursor-pointer">
             ← Kembali ke Menu
           </button>
         </div>
       </div>
 
-      <!-- Board Soal -->
-      <div class="cyber-card rounded-3xl p-6 sm:p-10 flex-1 flex flex-col items-center justify-center text-center">
-        <p id="arenaInstruction" class="text-base sm:text-xl font-bold text-slate-100 max-w-3xl mb-7 leading-relaxed"></p>
-        
-        <div id="arenaStage" class="w-full max-w-4xl flex justify-center items-center my-2"></div>
-
-        <div id="patternBox" class="hidden mt-7 p-5 rounded-2xl bg-emerald-500/15 border border-emerald-400 text-emerald-200 text-sm sm:text-base font-semibold max-w-3xl text-left"></div>
+      <div class="flex-1 bg-slate-900/85 border border-purple-500/30 rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center">
+        <p id="arenaInstruction" class="text-base sm:text-xl font-bold text-slate-100 max-w-3xl mb-6 leading-relaxed"></p>
+        <div id="arenaStage" class="w-full flex items-center justify-center"></div>
+        <div id="patternBox" class="hidden mt-6 px-6 py-4 rounded-2xl bg-emerald-500/15 border border-emerald-400 text-emerald-300 text-sm sm:text-base font-semibold max-w-2xl"></div>
       </div>
     </section>
 
-    <!-- 2D. HOST LEADERBOARD (PAPAN SKOR) -->
-    <section id="hostLeaderboard" class="host-section hidden flex-1 flex flex-col py-6">
+    <!-- 2D. HOST LEADERBOARD / PAPAN SKOR -->
+    <section id="hostScores" class="host-section hidden flex-1 flex flex-col py-6">
       <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <span class="text-xs font-orbitron font-bold tracking-widest text-purple-300 uppercase">SMPN 14 BAUBAU</span>
-          <h2 class="font-orbitron text-2xl sm:text-3xl font-black text-amber-400 mt-1">🏆 PAPAN SKOR PENAKLUK</h2>
-          <p class="text-slate-400 text-sm mt-1">Diurutkan berdasarkan skor tertinggi dan kecepatan waktu menjawab.</p>
+          <span class="text-xs font-orbitron font-bold tracking-widest text-cyan-400 uppercase">SMPN 14 BAUBAU</span>
+          <h2 class="font-orbitron text-2xl sm:text-3xl font-black text-amber-400">🏆 PAPAN SKOR KECEPATAN</h2>
+          <p class="text-slate-400 text-sm">Peringkat diurutkan berdasarkan skor tertinggi (Skor Dasar 500 + Bonus Kecepatan Waktu).</p>
         </div>
-        <button onclick="askResetScores()" class="font-orbitron text-xs font-bold px-4 py-2.5 rounded-xl border border-rose-500/70 text-rose-400 hover:bg-rose-500 hover:text-white transition">
-          🗑️ Reset Skor
+        <button onclick="confirmClearScores()" class="font-orbitron text-xs font-bold px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500 text-rose-300 hover:bg-rose-500 hover:text-white transition cursor-pointer">
+          Hapus Semua Skor
         </button>
       </div>
 
-      <div class="cyber-card rounded-2xl overflow-hidden overflow-x-auto">
+      <div class="overflow-x-auto bg-slate-900/90 border border-cyan-500/20 rounded-2xl">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-cyan-400/15 border-b border-cyan-400/30 font-orbitron text-xs text-cyan-300 uppercase">
+            <tr class="bg-cyan-500/15 font-orbitron text-xs text-cyan-300 uppercase">
               <th class="py-4 px-5">Peringkat</th>
               <th class="py-4 px-5">Nama Siswa</th>
               <th class="py-4 px-5">Kelas</th>
               <th class="py-4 px-5">Game Ditaklukkan</th>
-              <th class="py-4 px-5">Waktu Jawab</th>
-              <th class="py-4 px-5">Total Skor</th>
+              <th class="py-4 px-5">Sisa Waktu</th>
+              <th class="py-4 px-5 text-right">Total Skor</th>
             </tr>
           </thead>
           <tbody id="leaderboardBody" class="divide-y divide-slate-800 text-sm sm:text-base"></tbody>
@@ -437,49 +249,33 @@
     </section>
   </div>
 
-  <!-- ==================== 3. STUDENT VIEW (PONSEL SISWA) ==================== -->
-  <div id="studentView" class="hidden flex-1 flex-col items-center justify-center p-4 max-w-md mx-auto w-full">
-    <div class="w-full flex items-center justify-between mb-4">
-      <button onclick="backToRoleSelector()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-300">
-        ← Ganti Mode
-      </button>
-      <span class="font-orbitron text-xs font-bold text-purple-300 tracking-wider">SMPN 14 BAUBAU</span>
-    </div>
-
-    <div class="cyber-card rounded-3xl p-6 sm:p-7 w-full border-2 border-cyan-400/40">
+  <!-- ==================== 2. STUDENT PANEL (PONSEL SISWA) ==================== -->
+  <div id="studentApp" class="hidden flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900/95 border-2 border-cyan-400/40 rounded-3xl p-6 sm:p-8 shadow-2xl">
       <div class="text-center mb-5">
-        <div class="text-[11px] font-orbitron font-bold tracking-widest text-purple-300 uppercase mb-1">PORSENI SMPN 14 BAUBAU</div>
-        <h1 class="font-orbitron text-2xl font-black text-cyan-400">⚡ PANEL JAWABAN</h1>
-        <p class="text-slate-400 text-xs sm:text-sm mt-1">Hubungkan ke Kode Room di layar iPad/PID lalu kirim jawabanmu</p>
+        <span class="inline-block px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/60 text-purple-200 font-bold text-[11px] tracking-wider mb-2">
+          🏫 SMPN 14 BAUBAU
+        </span>
+        <h1 class="font-orbitron text-xl sm:text-2xl font-black text-cyan-400 tracking-wide">⚡ PANEL JAWABAN</h1>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1">Hubungkan ke Layar Utama (iPad/PID) lalu kirim jawabanmu</p>
       </div>
 
-      <!-- Koneksi Room -->
-      <div class="bg-slate-950/90 p-3 rounded-2xl border border-slate-700 mb-4">
-        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">1. Kode Room (Lihat Pojok Kanan Atas Layar Utama)</label>
-        <div class="flex gap-2">
-          <input type="text" id="studentRoomInput" maxlength="4" placeholder="ABCD"
-            class="w-full bg-slate-900 border border-slate-600 focus:border-cyan-400 rounded-xl px-3 py-2.5 font-orbitron text-lg font-black text-center uppercase tracking-widest text-white outline-none" />
-          <button type="button" onclick="connectStudentToRoom()"
-            class="btn-neon-purple px-4 py-2.5 rounded-xl text-xs tracking-wider cursor-pointer shrink-0">
-            HUBUNGKAN
-          </button>
-        </div>
-        <div id="studentConnStatus" class="mt-2 text-xs font-semibold text-amber-400 flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span>Belum terhubung ke layar utama</span>
-        </div>
+      <!-- Room Code Connect -->
+      <div class="flex gap-2 bg-slate-950 p-2.5 rounded-2xl border border-slate-800 mb-4">
+        <input id="studentRoomInput" type="text" maxlength="4" placeholder="KODE ROOM" class="flex-1 bg-transparent text-center font-orbitron font-black text-base tracking-widest uppercase text-white outline-none px-2" />
+        <button type="button" onclick="connectStudentToRoom()" class="font-orbitron text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
+          HUBUNGKAN
+        </button>
       </div>
 
-      <!-- Banner Game Aktif -->
-      <div id="studentActiveGameBanner" class="bg-cyan-400/10 border border-cyan-400/50 rounded-xl p-3 text-center text-xs sm:text-sm font-bold text-cyan-200 mb-5">
-        Menunggu soal aktif dari layar utama...
+      <div id="studentActiveGameBanner" class="bg-cyan-500/10 border border-cyan-400/50 rounded-xl px-4 py-2.5 text-center text-xs sm:text-sm font-bold text-cyan-200 mb-5">
+        Masukkan 4 huruf Kode Room dari layar utama
       </div>
 
-      <!-- Form Jawaban -->
       <form onsubmit="handleStudentSubmit(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Game yang Dijawab</label>
-          <select id="studentGameSelect" required class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-3 text-sm font-bold text-white outline-none">
+          <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Game yang Dijawab</label>
+          <select id="studentGameSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white outline-none">
             <option value="A">Game A — Triangle Matrix</option>
             <option value="B">Game B — Hexa Core</option>
             <option value="C">Game C — Cyber Frame</option>
@@ -490,14 +286,13 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Nama Siswa</label>
-          <input type="text" id="studentNameInput" required placeholder="Ketik nama lengkapmu..."
-            class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-3 text-sm text-white outline-none" />
+          <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Nama Lengkap Siswa</label>
+          <input id="studentNameInput" type="text" required placeholder="Ketik namamu..." class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white outline-none" />
         </div>
 
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Kelas (SMPN 14 Baubau)</label>
-          <select id="studentClassInput" required class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-3 text-sm font-bold text-white outline-none">
+          <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Pilih Kelas</label>
+          <select id="studentClassInput" required class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm font-bold text-white outline-none">
             <option value="" disabled selected>-- Pilih Kelas --</option>
             <option value="VIIA">VIIA</option>
             <option value="VIIB">VIIB</option>
@@ -509,12 +304,11 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Jawaban Akhir</label>
-          <input type="text" id="studentAnswerInput" required autocomplete="off" inputmode="numeric" placeholder="Ketik angka..."
-            class="w-full bg-slate-950 border-2 border-cyan-400/60 focus:border-cyan-400 rounded-xl px-4 py-3.5 font-orbitron text-2xl font-black text-center tracking-widest text-cyan-300 outline-none" />
+          <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Jawaban Akhir</label>
+          <input id="studentAnswerInput" type="text" required autocomplete="off" placeholder="000" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3.5 text-center font-orbitron text-2xl font-black tracking-widest text-cyan-300 outline-none" />
         </div>
 
-        <button type="submit" class="btn-neon-cyan w-full py-4 rounded-2xl text-base tracking-wider cursor-pointer mt-2">
+        <button type="submit" class="w-full font-orbitron font-black text-base py-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 hover:opacity-95 transition neon-cyan-glow cursor-pointer">
           KIRIM JAWABAN 🚀
         </button>
       </form>
@@ -523,96 +317,71 @@
     </div>
   </div>
 
-  <!-- ==================== 4. WINNER CELEBRATION MODAL ==================== -->
-  <div id="winnerModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="cyber-card animate-pop rounded-3xl p-8 sm:p-10 max-w-xl w-full text-center border-4 border-emerald-400 shadow-2xl shadow-emerald-500/30">
-      <div class="text-xs font-orbitron font-bold tracking-widest text-purple-300 uppercase mb-2">
-        PORSENI SMPN 14 BAUBAU
-      </div>
-      <div class="inline-block bg-emerald-400 text-slate-950 font-orbitron font-black text-sm sm:text-base px-6 py-2 rounded-full mb-4">
+  <!-- ==================== WINNER CELEBRATION MODAL ==================== -->
+  <div id="winnerModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="animate-pop bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-emerald-400 rounded-3xl p-8 sm:p-10 max-w-lg w-full text-center neon-green-glow">
+      <div class="text-xs font-orbitron font-bold tracking-widest text-emerald-300 uppercase mb-2">🏫 SMPN 14 BAUBAU</div>
+      <div class="inline-block px-5 py-1.5 rounded-full bg-emerald-400 text-slate-950 font-orbitron font-black text-xs sm:text-sm mb-4">
         🎉 JAWABAN BENAR!
       </div>
-      <h2 id="modalWinnerName" class="font-orbitron text-3xl sm:text-4xl font-black text-white mb-2">
-        NAMA SISWA (KELAS)
-      </h2>
-      <p id="modalWinnerGame" class="text-base sm:text-lg font-bold text-cyan-300 mb-5 leading-relaxed">
-        Telah menjawab BENAR soal Game A: Triangle Matrix!
-      </p>
-      <div class="bg-amber-400/15 border-2 border-amber-400 rounded-2xl py-3 px-6 inline-block mb-7">
-        <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Perolehan Skor Kecepatan</div>
-        <div id="modalWinnerScore" class="font-orbitron text-3xl sm:text-4xl font-black text-amber-400 mt-0.5">+1000 POIN</div>
-        <div id="modalWinnerTime" class="text-xs text-slate-300 mt-1">Waktu pengerjaan: 15 detik</div>
+      <h2 id="modalWinnerName" class="font-orbitron text-2xl sm:text-4xl font-black text-white mb-2">NAMA SISWA</h2>
+      <p id="modalWinnerGame" class="text-cyan-300 font-bold text-base sm:text-lg mb-4">Telah menjawab benar soal Game A!</p>
+      <div class="inline-flex items-center gap-3 bg-amber-400/15 border border-amber-400/60 px-5 py-2.5 rounded-2xl mb-6">
+        <span class="text-xs font-bold text-amber-200 uppercase">Skor Diperoleh:</span>
+        <span id="modalWinnerScore" class="font-orbitron text-xl font-black text-amber-300">+1000 POIN</span>
       </div>
-      <div class="flex flex-wrap justify-center gap-3">
-        <button onclick="closeWinnerModal(true)" class="btn-neon-cyan px-7 py-3.5 rounded-xl text-sm cursor-pointer">
-          🏆 Lihat Papan Skor
-        </button>
-        <button onclick="closeWinnerModal(false)" class="font-orbitron text-xs font-bold px-6 py-3.5 rounded-xl border border-slate-500 text-slate-200 hover:bg-slate-800 cursor-pointer">
-          Lanjut Main
+      <div>
+        <button onclick="closeWinnerModal()" class="font-orbitron font-black text-sm px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 hover:scale-105 transition cursor-pointer">
+          Lihat Papan Skor 🏆
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 5. CUSTOM CONFIRM MODAL (NO BROWSER ALERT/CONFIRM) ==================== -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="cyber-card rounded-2xl p-6 max-w-sm w-full text-center border border-rose-500/60">
+  <!-- ==================== CUSTOM CONFIRM MODAL (NO alert/confirm) ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-5">
+    <div class="bg-slate-900 border border-rose-500/60 rounded-2xl p-6 max-w-sm w-full text-center">
       <h3 class="font-orbitron text-lg font-bold text-white mb-2">Reset Papan Skor?</h3>
-      <p class="text-slate-400 text-sm mb-6">Semua catatan pemenang pada sesi ini akan dihapus permanen.</p>
-      <div class="flex justify-center gap-3">
-        <button onclick="executeResetScores()" class="bg-rose-500 hover:bg-rose-600 text-white font-orbitron text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer">
-          Ya, Hapus
-        </button>
-        <button onclick="closeConfirmModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-orbitron text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer">
-          Batal
-        </button>
+      <p class="text-slate-400 text-sm mb-6">Seluruh daftar pemenang saat ini akan dihapus dari layar.</p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="closeConfirmModal()" class="px-5 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm cursor-pointer">Batal</button>
+        <button onclick="executeClearScores()" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm cursor-pointer">Ya, Hapus</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== SCRIPT: FIREBASE + PEERJS + GAME ENGINE ==================== -->
+  <!-- ==================== APPLICATION LOGIC ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Inisialisasi Firebase jika konfigurasi tersedia dari environment
+    // Optional Cloud Firestore Sync (works seamlessly alongside PeerJS & BroadcastChannel)
     let db = null;
-    let auth = null;
-    let currentUser = null;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'mathverse-porseni-smp';
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'mathverse-smpn14-baubau';
 
-    async function initCloud() {
+    async function initFirebaseIfAvailable() {
       try {
-        if (typeof __firebase_config !== 'undefined') {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
           const firebaseConfig = JSON.parse(__firebase_config);
           const app = initializeApp(firebaseConfig);
-          auth = getAuth(app);
-          db = getFirestore(app);
-
+          const auth = getAuth(app);
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            const cred = await signInWithCustomToken(auth, __initial_auth_token);
-            currentUser = cred.user;
+            await signInWithCustomToken(auth, __initial_auth_token);
           } else {
-            const cred = await signInAnonymously(auth);
-            currentUser = cred.user;
+            await signInAnonymously(auth);
           }
-
-          document.getElementById('cloudDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
-          document.getElementById('cloudStatusText').textContent = 'Sinkronisasi Cloud & Real-Time Aktif';
-        } else {
-          document.getElementById('cloudDot').className = 'w-2.5 h-2.5 rounded-full bg-cyan-400';
-          document.getElementById('cloudStatusText').textContent = 'Mode Real-Time Peer-to-Peer & Multi-Tab Aktif';
+          db = getFirestore(app);
         }
       } catch (err) {
-        console.warn("Firebase init fallback to PeerJS:", err);
-        document.getElementById('cloudDot').className = 'w-2.5 h-2.5 rounded-full bg-cyan-400';
-        document.getElementById('cloudStatusText').textContent = 'Mode Real-Time Peer-to-Peer Aktif';
+        console.warn("Berjalan dalam mode PeerJS/Lokal:", err);
       }
     }
-    initCloud();
+    initFirebaseIfAvailable();
 
-    // ==================== SOAL TETAP 6 GAME (A - F) ====================
+    // ==================== BANK PAKET SOAL (PAKET 1, 2, 3) ====================
+    // Soal terkunci pada paket aktif agar siswa bisa kembali melanjutkan jawaban yang tertunda,
+    // namun panitia bisa berpindah ke Paket 2 / Paket 3 melalui tombol "Ganti Paket Soal Baru".
     const GAME_META = {
       A: { badge: "GAME A", title: "Triangle Matrix", time: 60 },
       B: { badge: "GAME B", title: "Hexa Core", time: 90 },
@@ -622,191 +391,289 @@
       F: { badge: "GAME F", title: "V-Sequence", time: 75 }
     };
 
-    // Setiap game memiliki 1 soal tetap (konsisten saat kembali ke menu & dibuka lagi)
-    const FIXED_QUESTIONS = {
-      A: {
-        instruction: "Hitung jumlah SELURUH angka yang ada di dalam 18 segitiga berikut! (Klik segitiga untuk menandai hitungan)",
-        answer: "95",
-        pattern: "Pola Rahasia: Terdapat 8 pasang angka sahabat 10 (1+9, 2+8, 3+7, 4+6, 5+5, 2+8, 3+7, 4+6) = 80, ditambah 2 angka sisa (7 + 8 = 15). Total = 95.",
-        nums: [3, 8, 5, 2, 7, 4, 9, 1, 6, 4, 7, 2, 8, 5, 3, 6, 1, 9]
+    const QUESTION_SETS = [
+      // ==================== PAKET 1 ====================
+      {
+        name: "Paket 1",
+        A: {
+          instruction: "Hitung jumlah SELURUH angka yang ada di dalam 18 segitiga berikut! (Klik segitiga untuk menandai hitungan)",
+          answer: "90",
+          pattern: "Pola Rahasia: Ke-18 angka membentuk tepat 9 pasang sahabat 10: (3+7), (8+2), (5+5), (4+6), (9+1), (6+4), (7+3), (2+8), (1+9). Total = 9 × 10 = 90.",
+          nums: [3, 8, 5, 2, 7, 4, 9, 1, 6, 4, 7, 2, 8, 5, 3, 6, 1, 9]
+        },
+        B: {
+          instruction: "Hitung nilai tiap sel heksagon, lalu jumlahkan SELURUH hasil dari 12 sel berikut!",
+          answer: "208",
+          pattern: "Pola Rahasia: Hasil setiap sel berulang pada angka 12, 15, dan 25 (masing-masing 4 kali). Total = 4 × (12 + 15 + 25) = 4 × 52 = 208.",
+          exprs: ["3² + 3", "√144 + 3", "5²", "48 ÷ 4", "√625", "3 × √25", "100 ÷ 4", "2² × 3", "2⁴ - 1", "√225", "2³ + 4", "3³ - 2"]
+        },
+        C: {
+          instruction: "Jika sisi persegi dalam berwarna gelap adalah 2 cm dan lebar setiap lapisan adalah 1 cm, berapakah LUAS DAERAH YANG DIARSIR (warna cyan)?",
+          answer: "40",
+          pattern: "Pola Rahasia: Sisi persegi dari dalam ke luar adalah 2, 4, 6, dan 8 cm. Luas arsir = (8² - 6²) + (4² - 2²) = (64 - 36) + (16 - 4) = 28 + 12 = 40 cm².",
+          inner: 2, step: 1
+        },
+        D: {
+          instruction: "Setiap huruf mewakili 1 angka BERBEDA (0-9). Diketahui D = 7 dan U = 6. Pecahkan penjumlahan berikut dan tentukan nilai 4-digit B I A K!",
+          answer: "1592",
+          pattern: "Solusi Tunggal: Dengan D = 7 dan U = 6, satuan U + U = 6 + 6 = 12 (K = 2, simpan 1). Puluhan A + A + 1 = 10 + A → A = 9 (9 + 9 + 1 = 19, tulis A = 9, simpan 1). Ratusan D + D + 1 = 7 + 7 + 1 = 15 (BI = 15). Jadi 796 + 796 = 1592!",
+          top: "D A U", mid: "+ D A U", bot: "B I A K"
+        },
+        E: {
+          instruction: "Temukan kode brankas 4-DIGIT! Dua digit pertama = TOTAL PERSEGI (kiri), dan dua digit terakhir = TOTAL SEGITIGA (kanan).",
+          answer: "0612",
+          pattern: "Pola Rahasia: Kiri ada 5 persegi (1×1) + 1 persegi (2×2) = 06. Kanan ada (1+2+3) × 2 tingkat = 12 segitiga. Kode = 0612.",
+          variant: 1
+        },
+        F: {
+          instruction: "Perhatikan barisan kotak berpola dari kiri ke kanan berikut. Tentukan nilai dari A + B!",
+          answer: "18",
+          pattern: "Pola Rahasia (Deret Selang-seling +3): Posisi ganjil (1, 4, 7, 10, B, 16, 19) → B = 13. Posisi genap (A, 8, 11, 14, 17, 20) → A = 5. Maka A + B = 18.",
+          seq: ["1", "A", "4", "8", "7", "11", "10", "14", "B", "17", "16", "20", "19"]
+        }
       },
-      B: {
-        instruction: "Hitung nilai tiap sel heksagon, lalu jumlahkan SELURUH hasil dari 12 sel berikut!",
-        answer: "208",
-        pattern: "Pola Rahasia: Hasil setiap sel hanya berulang pada angka 12, 15, dan 25 (masing-masing 4 kali). Total = 4 × (12 + 15 + 25) = 208.",
-        exprs: ["3² + 3", "√144 + 3", "5²", "48 ÷ 4", "√625", "3 × √25", "100 ÷ 4", "2² × 3", "2⁴ - 1", "√225", "2³ + 4", "3³ - 2"]
+      // ==================== PAKET 2 ====================
+      {
+        name: "Paket 2",
+        A: {
+          instruction: "Hitung jumlah SELURUH angka yang ada di dalam 18 segitiga berikut! (Klik segitiga untuk menandai hitungan)",
+          answer: "96",
+          pattern: "Pola Rahasia: Terdapat 8 pasang sahabat 10 (= 80), ditambah 1 pasangan (8 + 8 = 16). Total = 80 + 16 = 96.",
+          nums: [9, 1, 4, 6, 8, 8, 7, 3, 5, 5, 2, 8, 6, 4, 1, 9, 3, 7]
+        },
+        B: {
+          instruction: "Hitung nilai tiap sel heksagon, lalu jumlahkan SELURUH hasil dari 12 sel berikut!",
+          answer: "160",
+          pattern: "Pola Rahasia: Hasil setiap sel hanya berulang pada angka 10, 14, dan 16 (masing-masing 4 kali). Total = 4 × (10 + 14 + 16) = 4 × 40 = 160.",
+          exprs: ["√100", "2 × 7", "4²", "3² + 1", "2⁴", "√196", "64 ÷ 4", "5 × 2", "70 ÷ 5", "√256", "20 - 10", "3² + 5"]
+        },
+        C: {
+          instruction: "Jika sisi persegi dalam berwarna gelap adalah 4 cm dan lebar setiap lapisan adalah 1 cm, berapakah LUAS DAERAH YANG DIARSIR (warna cyan)?",
+          answer: "56",
+          pattern: "Pola Rahasia: Sisi persegi dari dalam ke luar adalah 4, 6, 8, dan 10 cm. Luas arsir = (10² - 8²) + (6² - 4²) = (100 - 64) + (36 - 16) = 36 + 20 = 56 cm².",
+          inner: 4, step: 1
+        },
+        D: {
+          instruction: "Setiap huruf mewakili 1 angka BERBEDA (0-9). Diketahui D = 6 dan U = 7. Pecahkan penjumlahan berikut dan tentukan nilai 4-digit B I A K!",
+          answer: "1394",
+          pattern: "Solusi Tunggal: Dengan D = 6 dan U = 7, satuan 7 + 7 = 14 (K = 4, simpan 1). Puluhan A + A + 1 = 10 + A → A = 9 (9 + 9 + 1 = 19, simpan 1). Ratusan 6 + 6 + 1 = 13 (BI = 13). Jadi 697 + 697 = 1394!",
+          top: "D A U", mid: "+ D A U", bot: "B I A K"
+        },
+        E: {
+          instruction: "Temukan kode brankas 4-DIGIT! Dua digit pertama = TOTAL PERSEGI (kiri), dan dua digit terakhir = TOTAL SEGITIGA (kanan).",
+          answer: "0508",
+          pattern: "Pola Rahasia: Kiri ada 4 persegi kecil (1×1) + 1 persegi besar (2×2) = 05. Kanan ada (1+2+1) × 2 tingkat = 08 segitiga. Kode = 0508.",
+          variant: 2
+        },
+        F: {
+          instruction: "Perhatikan barisan kotak berpola dari kiri ke kanan berikut. Tentukan nilai dari A + B!",
+          answer: "27",
+          pattern: "Pola Rahasia (Deret Selang-seling): Posisi ganjil bertambah +4 (2, 6, 10, 14, B=18, 22). Posisi genap bertambah +3 (A=9, 12, 15, 18, 21). Maka A + B = 9 + 18 = 27.",
+          seq: ["2", "A", "6", "12", "10", "15", "14", "18", "B", "21", "22"]
+        }
       },
-      C: {
-        instruction: "Jika sisi persegi dalam berwarna gelap adalah 2 cm dan lebar setiap lapisan adalah 1 cm, berapakah LUAS DAERAH YANG DIARSIR (warna cyan)?",
-        answer: "40",
-        pattern: "Pola Rahasia: Sisi persegi dari dalam ke luar adalah 2, 4, 6, dan 8 cm. Luas arsir = (8² - 6²) + (4² - 2²) = 28 + 12 = 40 cm².",
-        inner: 2, step: 1
-      },
-      D: {
-        instruction: "Setiap huruf mewakili 1 angka berbeda (0-9). Pecahkan sandi penjumlahan berikut dan tentukan nilai bilangan 4-digit K I T A!",
-        answer: "1472",
-        pattern: "Pola Rahasia: 736 + 736 = 1472 (U=6 → 6+6=12 tulis 2 simpan 1; K=3 → 3+3+1=7; A=7 → 7+7=14). Jadi KITA = 1472.",
-        top: "A K U", mid: "+ A K U", bot: "K I T A"
-      },
-      E: {
-        instruction: "Temukan kode brankas 4-DIGIT! Dua digit pertama = TOTAL PERSEGI (kiri), dan dua digit terakhir = TOTAL SEGITIGA (kanan).",
-        answer: "0612",
-        pattern: "Pola Rahasia: Kiri ada 5 persegi (1×1) + 1 persegi (2×2) = 06. Kanan ada (1+2+3) × 2 tingkat = 12 segitiga. Kode = 0612.",
-        variant: 1
-      },
-      F: {
-        instruction: "Perhatikan barisan kotak berpola dari kiri ke kanan berikut. Tentukan nilai dari A + B!",
-        answer: "18",
-        pattern: "Pola Rahasia (Deret Selang-seling +3): Posisi ganjil (1, 4, 7, 10, B, 16, 19) → B = 13. Posisi genap (A, 8, 11, 14, 17, 20) → A = 5. Maka A + B = 18.",
-        seq: ["1", "A", "4", "8", "7", "11", "10", "14", "B", "17", "16", "20", "19"]
+      // ==================== PAKET 3 ====================
+      {
+        name: "Paket 3",
+        A: {
+          instruction: "Hitung jumlah SELURUH angka yang ada di dalam 18 segitiga berikut! (Klik segitiga untuk menandai hitungan)",
+          answer: "85",
+          pattern: "Pola Rahasia: Terdapat 8 pasang sahabat 10 (= 80) ditambah 2 angka sisa (2 + 3 = 5). Total = 80 + 5 = 85.",
+          nums: [6, 4, 9, 1, 2, 7, 3, 8, 2, 5, 5, 3, 7, 1, 9, 4, 6, 8]
+        },
+        B: {
+          instruction: "Hitung nilai tiap sel heksagon, lalu jumlahkan SELURUH hasil dari 12 sel berikut!",
+          answer: "240",
+          pattern: "Pola Rahasia: Hasil setiap sel berulang pada angka 15, 20, dan 25 (masing-masing 4 kali). Total = 4 × (15 + 20 + 25) = 4 × 60 = 240.",
+          exprs: ["3 × 5", "4 × 5", "5²", "√225", "√400", "100 ÷ 4", "75 ÷ 5", "2² × 5", "3³ - 2", "30 - 15", "40 ÷ 2", "√625"]
+        },
+        C: {
+          instruction: "Jika sisi persegi dalam berwarna gelap adalah 3 cm dan lebar setiap lapisan adalah 1 cm, berapakah LUAS DAERAH YANG DIARSIR (warna cyan)?",
+          answer: "48",
+          pattern: "Pola Rahasia: Sisi persegi dari dalam ke luar adalah 3, 5, 7, dan 9 cm. Luas arsir = (9² - 7²) + (5² - 3²) = (81 - 49) + (25 - 9) = 32 + 16 = 48 cm².",
+          inner: 3, step: 1
+        },
+        D: {
+          instruction: "Setiap huruf mewakili 1 angka BERBEDA (0-9). Diketahui D = 8 dan U = 6. Pecahkan penjumlahan berikut dan tentukan nilai 4-digit B I A K!",
+          answer: "1792",
+          pattern: "Solusi Tunggal: Dengan D = 8 dan U = 6, satuan 6 + 6 = 12 (K = 2, simpan 1). Puluhan A + A + 1 = 10 + A → A = 9 (9 + 9 + 1 = 19, simpan 1). Ratusan 8 + 8 + 1 = 17 (BI = 17). Jadi 896 + 896 = 1792!",
+          top: "D A U", mid: "+ D A U", bot: "B I A K"
+        },
+        E: {
+          instruction: "Temukan kode brankas 4-DIGIT! Dua digit pertama = TOTAL PERSEGI (kiri), dan dua digit terakhir = TOTAL SEGITIGA (kanan).",
+          answer: "1406",
+          pattern: "Pola Rahasia: Kiri grid 3×3 memiliki (3² + 2² + 1² = 9 + 4 + 1) = 14 persegi. Kanan memiliki (1+2) × 2 tingkat horizontal = 06 segitiga. Kode = 1406.",
+          variant: 3
+        },
+        F: {
+          instruction: "Perhatikan barisan kotak berpola dari kiri ke kanan berikut. Tentukan nilai dari A + B!",
+          answer: "30",
+          pattern: "Pola Rahasia (Deret Selang-seling): Posisi ganjil bertambah +5 (3, 8, 13, 18, B=23, 28). Posisi genap bertambah +2 (A=7, 9, 11, 13, 15). Maka A + B = 7 + 23 = 30.",
+          seq: ["3", "A", "8", "9", "13", "11", "18", "13", "B", "15", "28"]
+        }
       }
-    };
+    ];
 
     // ==================== STATE & REAL-TIME SYNC ====================
     let role = null;
     let hostRoomCode = Math.random().toString(36).substring(2, 6).toUpperCase();
+    let currentSetIndex = 0; // 0 = Paket 1, 1 = Paket 2, 2 = Paket 3
     let currentGameKey = 'A';
-    let currentQuestion = FIXED_QUESTIONS.A;
+    let currentQuestion = QUESTION_SETS[0].A;
     let timerInterval = null;
     let timeLeft = 0;
     let gameStartTimestamp = Date.now();
     let scoresList = [];
-    let activeSyncState = { key: 'A', title: 'Triangle Matrix', answer: '95' };
+    let activeSyncState = { key: 'A', title: 'Triangle Matrix', answer: '90', setIndex: 0 };
 
-    const bc = new BroadcastChannel('mathverse_porseni_v2');
+    const bc = new BroadcastChannel('mathverse_smpn14_channel');
     let peer = null;
-    let hostConnections = [];
-    let studentConn = null;
-    let unsubRoom = null;
+    let peerConns = [];
+    let studentHostConn = null;
 
-    // Web Audio API Sound Effects
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function playTone(freq, duration, type = 'triangle', delay = 0) {
+    // Audio Synthesizer for Win Effect
+    function playWinFanfare() {
       try {
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
-        gain.gain.setValueAtTime(0.22, audioCtx.currentTime + delay);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(audioCtx.currentTime + delay);
-        osc.stop(audioCtx.currentTime + delay + duration);
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.11);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.11);
+          osc.stop(ctx.currentTime + i * 0.11 + 0.45);
+        });
       } catch (e) {}
     }
 
-    function playWinFanfare() {
-      [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => playTone(f, 0.45, 'triangle', i * 0.11));
-    }
-
-    // ==================== ROLE NAVIGATION ====================
-    window.selectRole = function(selectedRole) {
-      role = selectedRole;
-      document.getElementById('roleSelectorScreen').classList.add('hidden');
+    // ==================== ROLE INITIALIZATION ====================
+    window.selectRole = function(selected) {
+      role = selected;
+      document.getElementById('roleScreen').classList.add('hidden');
       if (role === 'host') {
-        document.getElementById('hostView').classList.remove('hidden');
-        document.getElementById('hostView').classList.add('flex');
+        document.getElementById('hostApp').classList.remove('hidden');
         initHostSession();
       } else {
-        document.getElementById('studentView').classList.remove('hidden');
-        document.getElementById('studentView').classList.add('flex');
+        document.getElementById('studentApp').classList.remove('hidden');
         initStudentSession();
       }
     };
 
-    window.backToRoleSelector = function() {
-      clearInterval(timerInterval);
-      document.getElementById('hostView').classList.add('hidden');
-      document.getElementById('hostView').classList.remove('flex');
-      document.getElementById('studentView').classList.add('hidden');
-      document.getElementById('studentView').classList.remove('flex');
-      document.getElementById('roleSelectorScreen').classList.remove('hidden');
-    };
-
-    window.switchHostSection = function(secId) {
-      document.querySelectorAll('.host-section').forEach(el => {
-        el.classList.add('hidden');
-        el.classList.remove('flex');
-      });
-      const target = document.getElementById(secId);
-      target.classList.remove('hidden');
-      target.classList.add('flex');
-      if (secId !== 'hostArena') clearInterval(timerInterval);
-      if (secId === 'hostLeaderboard') renderLeaderboard();
-    };
-
-    // ==================== HOST LOGIC (iPad / PID) ====================
+    // ==================== HOST LOGIC (IPAD / PID) ====================
     function initHostSession() {
       document.getElementById('hostRoomCode').textContent = hostRoomCode;
+      loadLocalScores();
+      renderLeaderboard();
 
-      // Setup PeerJS Host
+      // 1. Setup PeerJS Host
       try {
-        if (peer) peer.destroy();
-        peer = new Peer('MATHVERSE-' + hostRoomCode);
+        peer = new Peer('MATHVERSE14-' + hostRoomCode);
         peer.on('connection', (conn) => {
-          hostConnections.push(conn);
+          peerConns.push(conn);
           conn.on('open', () => {
             conn.send({ type: 'SYNC_STATE', state: activeSyncState });
           });
-          conn.on('data', (data) => {
-            if (data && data.type === 'STUDENT_WIN') handleStudentWin(data);
-          });
+          conn.on('data', (payload) => handleHostIncomingData(payload));
         });
-      } catch (e) {}
+      } catch (e) { console.warn("PeerJS init:", e); }
 
-      // Setup BroadcastChannel
-      bc.onmessage = (ev) => {
-        if (ev.data && ev.data.type === 'STUDENT_WIN') handleStudentWin(ev.data);
-      };
+      // 2. Setup BroadcastChannel
+      bc.onmessage = (ev) => handleHostIncomingData(ev.data);
 
-      // Setup Firestore Room Listener
-      syncHostStateToCloud();
-      if (db && currentUser) {
-        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', hostRoomCode);
-        if (unsubRoom) unsubRoom();
-        unsubRoom = onSnapshot(roomRef, (snap) => {
-          if (!snap.exists()) return;
-          const data = snap.data();
-          if (data.latestWin && data.latestWin.id !== lastProcessedWinId) {
-            lastProcessedWinId = data.latestWin.id;
-            handleStudentWin(data.latestWin);
-          }
-        }, (err) => console.warn("Snapshot err:", err));
-      }
+      // 3. Setup Firestore Listener
+      setTimeout(() => {
+        if (db) {
+          syncHostStateToCloud();
+          const winsCol = collection(db, 'artifacts', appId, 'public', 'data', 'room_' + hostRoomCode + '_wins');
+          onSnapshot(winsCol, (snap) => {
+            snap.docChanges().forEach((change) => {
+              if (change.type === 'added') {
+                const d = change.doc.data();
+                if (d.createdAt && (Date.now() - d.createdAt < 25000)) {
+                  handleHostIncomingData({ type: 'STUDENT_WIN', ...d });
+                }
+              }
+            });
+          });
+        }
+      }, 1000);
     }
-
-    let lastProcessedWinId = null;
 
     async function syncHostStateToCloud() {
       bc.postMessage({ type: 'SYNC_STATE', state: activeSyncState });
-      hostConnections.forEach(c => { if (c.open) c.send({ type: 'SYNC_STATE', state: activeSyncState }); });
+      localStorage.setItem('mathverse14_active', JSON.stringify(activeSyncState));
+      peerConns.forEach(c => { if (c.open) c.send({ type: 'SYNC_STATE', state: activeSyncState }); });
 
-      if (db && currentUser) {
+      if (db) {
         try {
           const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', hostRoomCode);
-          await setDoc(roomRef, {
-            activeGame: activeSyncState,
-            updatedAt: Date.now()
-          }, { merge: true });
+          await setDoc(roomRef, activeSyncState);
         } catch (e) {}
       }
     }
 
+    let processedWinIds = new Set();
+    function handleHostIncomingData(data) {
+      if (!data || data.type !== 'STUDENT_WIN') return;
+      const winId = data.winId || (data.name + '_' + data.gameKey + '_' + data.timestamp);
+      if (processedWinIds.has(winId)) return;
+      processedWinIds.add(winId);
+
+      // Hitung skor berdasarkan sisa waktu (500 poin dasar + sisa detik * 10 poin)
+      const currentRemaining = document.getElementById('hostArena').classList.contains('hidden')
+        ? GAME_META[data.gameKey].time
+        : Math.max(0, timeLeft);
+
+      const calculatedScore = 500 + (currentRemaining * 10);
+      const formattedRemaining = formatSeconds(currentRemaining);
+
+      clearInterval(timerInterval);
+
+      const entry = {
+        name: data.name,
+        kelas: data.kelas,
+        gameLabel: `${GAME_META[data.gameKey].badge}: ${data.gameTitle}`,
+        remainingStr: formattedRemaining,
+        score: calculatedScore,
+        timestamp: Date.now()
+      };
+
+      scoresList.push(entry);
+      scoresList.sort((a, b) => b.score - a.score);
+      localStorage.setItem('mathverse14_scores', JSON.stringify(scoresList));
+      renderLeaderboard();
+
+      showWinnerCelebration(entry);
+    }
+
+    window.switchHostSection = function(secId) {
+      document.querySelectorAll('.host-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(secId).classList.remove('hidden');
+      if (secId === 'hostScores') renderLeaderboard();
+      if (secId !== 'hostArena') clearInterval(timerInterval);
+    };
+
     window.launchGame = function(key) {
       currentGameKey = key;
       const meta = GAME_META[key];
-      currentQuestion = FIXED_QUESTIONS[key];
+      const activeSet = QUESTION_SETS[currentSetIndex];
+      currentQuestion = activeSet[key];
 
       activeSyncState = {
         key: key,
         title: meta.title,
-        answer: currentQuestion.answer
+        answer: currentQuestion.answer,
+        setIndex: currentSetIndex
       };
 
-      document.getElementById('arenaBadge').textContent = meta.badge;
+      document.getElementById('arenaBadge').textContent = `${meta.badge} • ${activeSet.name.toUpperCase()}`;
       document.getElementById('arenaTitle').textContent = meta.title;
+      document.getElementById('arenaSetLabel').textContent = activeSet.name;
       document.getElementById('arenaInstruction').textContent = currentQuestion.instruction;
       document.getElementById('arenaStage').innerHTML = buildGameVisual(key, currentQuestion);
 
@@ -819,225 +686,227 @@
       syncHostStateToCloud();
     };
 
-    window.resetCurrentTimer = function() {
-      const meta = GAME_META[currentGameKey];
-      startArenaTimer(meta.time);
+    window.cycleQuestionSet = function(relaunchCurrent = false, showToast = false) {
+      currentSetIndex = (currentSetIndex + 1) % QUESTION_SETS.length;
+      const setName = QUESTION_SETS[currentSetIndex].name;
+      document.getElementById('menuSetBadge').textContent = setName.toUpperCase();
+      document.getElementById('arenaSetLabel').textContent = setName;
+      document.getElementById('heroSetLabel').textContent = setName;
+
+      if (relaunchCurrent && currentGameKey) {
+        launchGame(currentGameKey);
+      } else {
+        const meta = GAME_META[currentGameKey];
+        const q = QUESTION_SETS[currentSetIndex][currentGameKey];
+        activeSyncState = {
+          key: currentGameKey,
+          title: meta.title,
+          answer: q.answer,
+          setIndex: currentSetIndex
+        };
+        syncHostStateToCloud();
+      }
     };
 
-    function buildGameVisual(key, q) {
-      if (key === 'A') {
-        return `<div class="tri-grid">${q.nums.map((n, i) => `
-          <div onclick="this.classList.toggle('marked')" class="tri-cell ${i % 2 === 1 ? 'invert' : ''}">${n}</div>
-        `).join('')}</div>`;
+    window.resetCurrentTimer = function() {
+      if (currentGameKey) {
+        startArenaTimer(GAME_META[currentGameKey].time);
       }
-      if (key === 'B') {
-        return `<div class="hex-grid">${q.exprs.map(e => `
-          <div onclick="this.classList.toggle('marked')" class="hex-cell">${e}</div>
-        `).join('')}</div>`;
-      }
-      if (key === 'C') {
-        return `
-          <svg width="290" height="290" viewBox="0 0 280 280" class="max-w-full h-auto">
-            <rect x="20" y="20" width="240" height="240" fill="#00f3ff" fill-opacity="0.8" stroke="#ffffff" stroke-width="2.5"/>
-            <rect x="50" y="50" width="180" height="180" fill="#0f162b" stroke="#ffffff" stroke-width="2.5"/>
-            <rect x="80" y="80" width="120" height="120" fill="#00f3ff" fill-opacity="0.8" stroke="#ffffff" stroke-width="2.5"/>
-            <rect x="110" y="110" width="60" height="60" fill="#0f162b" stroke="#ffffff" stroke-width="2.5"/>
-            <text x="140" y="145" fill="#ffffff" font-family="Orbitron" font-weight="bold" font-size="14" text-anchor="middle">${q.inner} cm</text>
-            <text x="140" y="100" fill="#040814" font-family="Orbitron" font-weight="900" font-size="12" text-anchor="middle">${q.step} cm</text>
-            <text x="140" y="70" fill="#ffffff" font-family="Orbitron" font-weight="bold" font-size="12" text-anchor="middle">${q.step} cm</text>
-            <text x="140" y="40" fill="#040814" font-family="Orbitron" font-weight="900" font-size="12" text-anchor="middle">${q.step} cm</text>
-          </svg>`;
-      }
-      if (key === 'D') {
-        return `
-          <div class="bg-slate-950 border-2 border-cyan-400 rounded-2xl px-12 py-7 font-orbitron text-3xl sm:text-5xl tracking-[0.25em] leading-relaxed inline-block shadow-lg shadow-cyan-500/15">
-            <div class="text-right text-white">${q.top}</div>
-            <div class="text-right text-cyan-300 border-b-4 border-cyan-400 pb-2">${q.mid}</div>
-            <div class="text-right text-amber-400 pt-2 font-black">${q.bot}</div>
-          </div>`;
-      }
-      if (key === 'E') {
-        let leftSvg = '';
-        let rightSvg = '';
-        if (q.variant === 1) {
-          leftSvg = `<svg width="190" height="150" viewBox="0 0 180 140">
-            <rect x="20" y="20" width="80" height="80" fill="none" stroke="#00f3ff" stroke-width="3"/>
-            <line x1="60" y1="20" x2="60" y2="100" stroke="#00f3ff" stroke-width="3"/>
-            <line x1="20" y1="60" x2="100" y2="60" stroke="#00f3ff" stroke-width="3"/>
-            <rect x="100" y="60" width="40" height="40" fill="none" stroke="#00f3ff" stroke-width="3"/>
-          </svg>`;
-          rightSvg = `<svg width="210" height="150" viewBox="0 0 200 140">
-            <polygon points="30,120 30,20 170,120" fill="none" stroke="#b537f2" stroke-width="3"/>
-            <line x1="30" y1="20" x2="80" y2="120" stroke="#b537f2" stroke-width="2.5"/>
-            <line x1="30" y1="20" x2="125" y2="120" stroke="#b537f2" stroke-width="2.5"/>
-            <line x1="30" y1="70" x2="100" y2="70" stroke="#b537f2" stroke-width="2.5"/>
-          </svg>`;
-        } else if (q.variant === 2) {
-          leftSvg = `<svg width="190" height="150" viewBox="0 0 180 140">
-            <rect x="45" y="20" width="90" height="90" fill="none" stroke="#00f3ff" stroke-width="3"/>
-            <line x1="90" y1="20" x2="90" y2="110" stroke="#00f3ff" stroke-width="3"/>
-            <line x1="45" y1="65" x2="135" y2="65" stroke="#00f3ff" stroke-width="3"/>
-          </svg>`;
-          rightSvg = `<svg width="210" height="150" viewBox="0 0 200 140">
-            <polygon points="30,120 100,20 170,120" fill="none" stroke="#b537f2" stroke-width="3"/>
-            <line x1="100" y1="20" x2="100" y2="120" stroke="#b537f2" stroke-width="2.5"/>
-            <line x1="65" y1="70" x2="135" y2="70" stroke="#b537f2" stroke-width="2.5"/>
-          </svg>`;
-        } else {
-          leftSvg = `<svg width="190" height="150" viewBox="0 0 180 140">
-            <rect x="45" y="20" width="90" height="90" fill="none" stroke="#00f3ff" stroke-width="3"/>
-            <line x1="75" y1="20" x2="75" y2="110" stroke="#00f3ff" stroke-width="2.5"/>
-            <line x1="105" y1="20" x2="105" y2="110" stroke="#00f3ff" stroke-width="2.5"/>
-            <line x1="45" y1="50" x2="135" y2="50" stroke="#00f3ff" stroke-width="2.5"/>
-            <line x1="45" y1="80" x2="135" y2="80" stroke="#00f3ff" stroke-width="2.5"/>
-          </svg>`;
-          rightSvg = `<svg width="210" height="150" viewBox="0 0 200 140">
-            <polygon points="30,120 100,20 170,120" fill="none" stroke="#b537f2" stroke-width="3"/>
-            <line x1="100" y1="20" x2="100" y2="120" stroke="#b537f2" stroke-width="2.5"/>
-            <line x1="77" y1="53" x2="123" y2="53" stroke="#b537f2" stroke-width="2.5"/>
-            <line x1="54" y1="86" x2="146" y2="86" stroke="#b537f2" stroke-width="2.5"/>
-          </svg>`;
-        }
-        return `
-          <div class="flex flex-wrap justify-center items-center gap-10">
-            <div class="bg-slate-950/70 p-4 rounded-2xl border border-cyan-500/30">
-              <div class="text-xs font-orbitron font-bold text-cyan-400 mb-2">DIGIT 1 & 2 (TOTAL PERSEGI)</div>
-              ${leftSvg}
-            </div>
-            <div class="bg-slate-950/70 p-4 rounded-2xl border border-purple-500/30">
-              <div class="text-xs font-orbitron font-bold text-purple-400 mb-2">DIGIT 3 & 4 (TOTAL SEGITIGA)</div>
-              ${rightSvg}
-            </div>
-          </div>`;
-      }
-      if (key === 'F') {
-        const mid = Math.floor(q.seq.length / 2);
-        return `
-          <div class="v-container">
-            ${q.seq.map((val, idx) => {
-              const distFromCenter = Math.abs(idx - mid);
-              const offsetY = (mid - distFromCenter) * 10;
-              const isMystery = (val === 'A' || val === 'B');
-              return `<div style="margin-top:${offsetY}px" class="v-node ${isMystery ? 'mystery' : ''}">${val}</div>`;
-            }).join('')}
-          </div>`;
-      }
-    }
+    };
 
     function startArenaTimer(seconds) {
       clearInterval(timerInterval);
       timeLeft = seconds;
       gameStartTimestamp = Date.now();
-      const tEl = document.getElementById('arenaTimer');
-      tEl.classList.remove('timer-danger');
-      updateTimerText();
+      const timerEl = document.getElementById('arenaTimer');
+      timerEl.classList.remove('text-rose-400', 'border-rose-500', 'animate-pulse');
+      timerEl.textContent = formatSeconds(timeLeft);
 
       timerInterval = setInterval(() => {
         timeLeft--;
-        updateTimerText();
+        timerEl.textContent = formatSeconds(Math.max(0, timeLeft));
         if (timeLeft <= 10 && timeLeft > 0) {
-          tEl.classList.add('timer-danger');
-          playTone(880, 0.1, 'sine', 0);
+          timerEl.classList.add('text-rose-400', 'border-rose-500', 'animate-pulse');
         }
         if (timeLeft <= 0) {
           clearInterval(timerInterval);
-          tEl.classList.remove('timer-danger');
-          tEl.textContent = "HABIS!";
-          playTone(220, 0.5, 'sawtooth', 0);
+          timerEl.classList.remove('animate-pulse');
+          timerEl.textContent = "HABIS!";
         }
       }, 1000);
     }
 
-    function updateTimerText() {
-      const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
-      const s = String(timeLeft % 60).padStart(2, '0');
-      document.getElementById('arenaTimer').textContent = `${m}:${s}`;
+    function formatSeconds(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
     }
 
     window.togglePatternReveal = function() {
       document.getElementById('patternBox').classList.toggle('hidden');
     };
 
-    function handleStudentWin(winData) {
-      clearInterval(timerInterval);
-
-      const gameKey = winData.gameKey || currentGameKey;
-      const maxDuration = GAME_META[gameKey].time;
-      const elapsedSeconds = Math.max(1, Math.min(maxDuration, Math.round((Date.now() - gameStartTimestamp) / 1000)));
-      const remainingSeconds = Math.max(0, timeLeft);
-
-      // Perhitungan Skor: Skor Dasar 500 + Bonus Kecepatan (Sisa waktu × 10 poin)
-      const baseScore = 500;
-      const speedBonus = remainingSeconds * 10;
-      const totalScore = baseScore + speedBonus;
-
-      const gameLabel = `${GAME_META[gameKey].badge}: ${winData.gameTitle}`;
-
-      scoresList.push({
-        name: winData.name,
-        kelas: winData.kelas,
-        gameLabel: gameLabel,
-        elapsedSeconds: elapsedSeconds,
-        score: totalScore
-      });
-
-      // Urutkan Papan Skor berdasarkan Skor Tertinggi, lalu Waktu Tercepat
-      scoresList.sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
-        return a.elapsedSeconds - b.elapsedSeconds;
-      });
-
-      document.getElementById('modalWinnerName').textContent = `${winData.name} (${winData.kelas})`;
-      document.getElementById('modalWinnerGame').textContent = `Telah menjawab BENAR soal ${gameLabel}!`;
-      document.getElementById('modalWinnerScore').textContent = `+${totalScore} POIN`;
-      document.getElementById('modalWinnerTime').textContent = `Waktu pengerjaan: ${elapsedSeconds} detik (Sisa waktu: ${remainingSeconds} detik)`;
-      document.getElementById('winnerModal').classList.remove('hidden');
-
-      playWinFanfare();
-      confetti({ particleCount: 150, spread: 85, origin: { y: 0.6 } });
-      setTimeout(() => {
-        confetti({ particleCount: 110, angle: 60, spread: 65, origin: { x: 0 } });
-        confetti({ particleCount: 110, angle: 120, spread: 65, origin: { x: 1 } });
-      }, 320);
+    function buildGameVisual(key, q) {
+      if (key === 'A') {
+        return `<div class="grid grid-cols-6 gap-2.5 sm:gap-3 justify-center">
+          ${q.nums.map((n, i) => `
+            <div onclick="this.classList.toggle('opacity-35')" title="Klik untuk tandai" class="cursor-pointer w-12 h-11 sm:w-16 sm:h-14 flex ${i % 2 === 1 ? 'tri-down items-start pt-1.5 bg-purple-500/30' : 'tri-up items-end pb-1.5 bg-cyan-400/25'} justify-center font-orbitron font-extrabold text-base sm:text-xl text-white select-none transition">
+              ${n}
+            </div>
+          `).join('')}
+        </div>`;
+      }
+      if (key === 'B') {
+        return `<div class="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 max-w-2xl w-full">
+          ${q.exprs.map(ex => `
+            <div onclick="this.classList.toggle('opacity-35')" class="cursor-pointer bg-slate-950/90 border-2 border-cyan-400/70 rounded-2xl py-4 px-2 font-orbitron font-bold text-sm sm:text-lg text-white shadow-md select-none transition">
+              ${ex}
+            </div>
+          `).join('')}
+        </div>`;
+      }
+      if (key === 'C') {
+        return `<svg width="260" height="260" viewBox="0 0 280 280" class="max-w-full h-auto">
+          <rect x="20" y="20" width="240" height="240" fill="#00f3ff" fill-opacity="0.8" stroke="#fff" stroke-width="2"/>
+          <rect x="50" y="50" width="180" height="180" fill="#0f172a" stroke="#fff" stroke-width="2"/>
+          <rect x="80" y="80" width="120" height="120" fill="#00f3ff" fill-opacity="0.8" stroke="#fff" stroke-width="2"/>
+          <rect x="110" y="110" width="60" height="60" fill="#0f172a" stroke="#fff" stroke-width="2"/>
+          <text x="140" y="145" fill="#fff" font-family="Orbitron" font-size="14" font-weight="bold" text-anchor="middle">${q.inner} cm</text>
+          <text x="140" y="100" fill="#020617" font-family="Orbitron" font-weight="bold" font-size="12" text-anchor="middle">${q.step} cm</text>
+          <text x="140" y="70" fill="#fff" font-family="Orbitron" font-size="12" text-anchor="middle">${q.step} cm</text>
+          <text x="140" y="40" fill="#020617" font-family="Orbitron" font-weight="bold" font-size="12" text-anchor="middle">${q.step} cm</text>
+        </svg>`;
+      }
+      if (key === 'D') {
+        return `<div class="bg-slate-950 border-2 border-cyan-400 rounded-2xl px-10 py-6 font-orbitron text-3xl sm:text-4xl tracking-[0.35em] leading-relaxed inline-block">
+          <div class="text-right text-white">${q.top}</div>
+          <div class="text-right text-cyan-300 border-b-4 border-cyan-400 pb-2">${q.mid}</div>
+          <div class="text-right text-amber-300 pt-2 font-black">${q.bot}</div>
+        </div>`;
+      }
+      if (key === 'E') {
+        let leftSvg = '';
+        let rightSvg = '';
+        if (q.variant === 1) {
+          leftSvg = `<svg width="170" height="130" viewBox="0 0 180 140">
+            <rect x="20" y="20" width="80" height="80" fill="none" stroke="#22d3ee" stroke-width="3"/>
+            <line x1="60" y1="20" x2="60" y2="100" stroke="#22d3ee" stroke-width="3"/>
+            <line x1="20" y1="60" x2="100" y2="60" stroke="#22d3ee" stroke-width="3"/>
+            <rect x="100" y="60" width="40" height="40" fill="none" stroke="#22d3ee" stroke-width="3"/>
+          </svg>`;
+          rightSvg = `<svg width="190" height="130" viewBox="0 0 200 140">
+            <polygon points="30,120 30,20 170,120" fill="none" stroke="#c084fc" stroke-width="3"/>
+            <line x1="30" y1="20" x2="80" y2="120" stroke="#c084fc" stroke-width="2.5"/>
+            <line x1="30" y1="20" x2="125" y2="120" stroke="#c084fc" stroke-width="2.5"/>
+            <line x1="30" y1="70" x2="100" y2="70" stroke="#c084fc" stroke-width="2.5"/>
+          </svg>`;
+        } else if (q.variant === 2) {
+          leftSvg = `<svg width="170" height="130" viewBox="0 0 180 140">
+            <rect x="40" y="20" width="90" height="90" fill="none" stroke="#22d3ee" stroke-width="3"/>
+            <line x1="85" y1="20" x2="85" y2="110" stroke="#22d3ee" stroke-width="3"/>
+            <line x1="40" y1="65" x2="130" y2="65" stroke="#22d3ee" stroke-width="3"/>
+          </svg>`;
+          rightSvg = `<svg width="190" height="130" viewBox="0 0 200 140">
+            <polygon points="30,120 100,20 170,120" fill="none" stroke="#c084fc" stroke-width="3"/>
+            <line x1="100" y1="20" x2="100" y2="120" stroke="#c084fc" stroke-width="2.5"/>
+            <line x1="65" y1="70" x2="135" y2="70" stroke="#c084fc" stroke-width="2.5"/>
+          </svg>`;
+        } else {
+          leftSvg = `<svg width="170" height="130" viewBox="0 0 180 140">
+            <rect x="35" y="15" width="105" height="105" fill="none" stroke="#22d3ee" stroke-width="3"/>
+            <line x1="70" y1="15" x2="70" y2="120" stroke="#22d3ee" stroke-width="2.5"/>
+            <line x1="105" y1="15" x2="105" y2="120" stroke="#22d3ee" stroke-width="2.5"/>
+            <line x1="35" y1="50" x2="140" y2="50" stroke="#22d3ee" stroke-width="2.5"/>
+            <line x1="35" y1="85" x2="140" y2="85" stroke="#22d3ee" stroke-width="2.5"/>
+          </svg>`;
+          rightSvg = `<svg width="190" height="130" viewBox="0 0 200 140">
+            <polygon points="30,120 100,20 170,120" fill="none" stroke="#c084fc" stroke-width="3"/>
+            <line x1="100" y1="20" x2="100" y2="120" stroke="#c084fc" stroke-width="2.5"/>
+            <line x1="65" y1="70" x2="135" y2="70" stroke="#c084fc" stroke-width="2.5"/>
+          </svg>`;
+        }
+        return `<div class="flex flex-wrap gap-8 justify-center items-center">
+          <div class="bg-slate-950/80 border border-cyan-400/40 rounded-2xl p-4">
+            <div class="text-xs font-bold text-cyan-300 mb-2">Digit 1 &amp; 2 (Total Persegi)</div>
+            ${leftSvg}
+          </div>
+          <div class="bg-slate-950/80 border border-purple-400/40 rounded-2xl p-4">
+            <div class="text-xs font-bold text-purple-300 mb-2">Digit 3 &amp; 4 (Total Segitiga)</div>
+            ${rightSvg}
+          </div>
+        </div>`;
+      }
+      if (key === 'F') {
+        return `<div class="flex flex-wrap gap-2.5 justify-center items-center max-w-2xl">
+          ${q.seq.map(item => `
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center font-orbitron font-black text-lg sm:text-xl ${item === 'A' || item === 'B' ? 'bg-amber-400 text-slate-950 border-2 border-white shadow-lg' : 'bg-cyan-400/15 border-2 border-cyan-400/70 text-white'}">
+              ${item}
+            </div>
+          `).join('')}
+        </div>`;
+      }
     }
 
-    window.closeWinnerModal = function(goToLeaderboard) {
+    function showWinnerCelebration(entry) {
+      playWinFanfare();
+      document.getElementById('modalWinnerName').textContent = `${entry.name} (${entry.kelas})`;
+      document.getElementById('modalWinnerGame').textContent = `Telah menjawab BENAR soal ${entry.gameLabel}!`;
+      document.getElementById('modalWinnerScore').textContent = `${entry.score} POIN (Sisa ${entry.remainingStr})`;
+      document.getElementById('winnerModal').classList.remove('hidden');
+
+      confetti({ particleCount: 150, spread: 85, origin: { y: 0.6 } });
+      setTimeout(() => {
+        confetti({ particleCount: 100, angle: 60, spread: 60, origin: { x: 0 } });
+        confetti({ particleCount: 100, angle: 120, spread: 60, origin: { x: 1 } });
+      }, 350);
+    }
+
+    window.closeWinnerModal = function() {
       document.getElementById('winnerModal').classList.add('hidden');
-      if (goToLeaderboard) switchHostSection('hostLeaderboard');
+      switchHostSection('hostScores');
     };
+
+    function loadLocalScores() {
+      try {
+        scoresList = JSON.parse(localStorage.getItem('mathverse14_scores') || '[]');
+        scoresList.sort((a, b) => b.score - a.score);
+      } catch (e) { scoresList = []; }
+    }
 
     function renderLeaderboard() {
       const tbody = document.getElementById('leaderboardBody');
       if (scoresList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-10 px-5 text-center text-slate-400">Belum ada siswa SMPN 14 Baubau yang tercatat di papan skor. Ayo mulai tantangannya!</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Belum ada siswa SMPN 14 Baubau yang tercatat. Ayo mulai tantangan pertama!</td></tr>`;
         return;
       }
-      tbody.innerHTML = scoresList.map((s, i) => `
-        <tr class="hover:bg-slate-800/40">
-          <td class="py-4 px-5 font-orbitron font-black text-amber-400">#${i + 1}</td>
-          <td class="py-4 px-5 font-extrabold text-white">${s.name}</td>
-          <td class="py-4 px-5 font-bold text-purple-300">${s.kelas}</td>
-          <td class="py-4 px-5"><span class="font-orbitron text-xs font-bold bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg">${s.gameLabel}</span></td>
-          <td class="py-4 px-5 font-orbitron text-slate-300">${s.elapsedSeconds} dtk</td>
-          <td class="py-4 px-5 font-orbitron font-black text-emerald-400 text-base">${s.score} PTS</td>
+      tbody.innerHTML = scoresList.map((s, idx) => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="py-4 px-5 font-orbitron font-black text-amber-400">#${idx + 1}</td>
+          <td class="py-4 px-5 font-bold text-white">${s.name}</td>
+          <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-purple-500/20 border border-purple-400/50 text-purple-200 font-bold text-xs">${s.kelas}</span></td>
+          <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-cyan-400/20 text-cyan-300 font-orbitron font-bold text-xs">${s.gameLabel}</span></td>
+          <td class="py-4 px-5 font-orbitron text-emerald-300 text-sm">${s.remainingStr || '-'}</td>
+          <td class="py-4 px-5 text-right font-orbitron font-black text-amber-300">${s.score}</td>
         </tr>
       `).join('');
     }
 
-    window.askResetScores = function() {
+    window.confirmClearScores = function() {
       document.getElementById('confirmModal').classList.remove('hidden');
     };
     window.closeConfirmModal = function() {
       document.getElementById('confirmModal').classList.add('hidden');
     };
-    window.executeResetScores = function() {
+    window.executeClearScores = function() {
       scoresList = [];
+      localStorage.removeItem('mathverse14_scores');
       renderLeaderboard();
       closeConfirmModal();
     };
 
     // ==================== STUDENT LOGIC (PONSEL SISWA) ====================
     let connectedRoomCode = '';
+    let studentSetIndex = 0;
 
     function initStudentSession() {
       bc.onmessage = (ev) => {
@@ -1049,57 +918,48 @@
 
     window.connectStudentToRoom = function() {
       const code = document.getElementById('studentRoomInput').value.trim().toUpperCase();
-      const statusEl = document.getElementById('studentConnStatus');
-
+      const banner = document.getElementById('studentActiveGameBanner');
       if (code.length < 4) {
-        statusEl.className = 'mt-2 text-xs font-semibold text-rose-400 flex items-center gap-1.5';
-        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span><span>Masukkan 4 huruf Kode Room dari layar utama!</span>`;
+        banner.textContent = '⚠️ Masukkan 4 huruf Kode Room dari layar iPad!';
         return;
       }
-
       connectedRoomCode = code;
-      statusEl.className = 'mt-2 text-xs font-semibold text-cyan-300 flex items-center gap-1.5';
-      statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span><span>Menghubungkan ke Room ${code}...</span>`;
+      banner.textContent = `Menghubungkan ke Room ${code}...`;
 
-      // 1. Hubungkan via PeerJS
+      // 1. PeerJS Connection
       try {
         if (peer) peer.destroy();
         peer = new Peer();
         peer.on('open', () => {
-          studentConn = peer.connect('MATHVERSE-' + code);
-          studentConn.on('open', () => {
-            setStudentConnectedUI(code);
+          studentHostConn = peer.connect('MATHVERSE14-' + code);
+          studentHostConn.on('open', () => {
+            banner.textContent = `✅ Terhubung ke Room ${code}!`;
           });
-          studentConn.on('data', (data) => {
-            if (data && data.type === 'SYNC_STATE') applyStudentSync(data.state);
+          studentHostConn.on('data', (d) => {
+            if (d && d.type === 'SYNC_STATE') applyStudentSync(d.state);
           });
         });
       } catch (e) {}
 
-      // 2. Hubungkan via Firestore Snapshot
-      if (db && currentUser) {
-        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
-        if (unsubRoom) unsubRoom();
-        unsubRoom = onSnapshot(roomRef, (snap) => {
-          if (snap.exists()) {
-            setStudentConnectedUI(code);
-            const data = snap.data();
-            if (data.activeGame) applyStudentSync(data.activeGame);
-          }
-        }, (err) => console.warn("Student snapshot err:", err));
+      // 2. Firestore Listener (if available)
+      if (db) {
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+          onSnapshot(roomRef, (docSnap) => {
+            if (docSnap.exists()) {
+              applyStudentSync(docSnap.data());
+            }
+          });
+        } catch (e) {}
       }
     };
 
-    function setStudentConnectedUI(code) {
-      const statusEl = document.getElementById('studentConnStatus');
-      statusEl.className = 'mt-2 text-xs font-bold text-emerald-400 flex items-center gap-1.5';
-      statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span>Terhubung ke Layar Utama (Room ${code})</span>`;
-    }
-
     function applyStudentSync(state) {
       activeSyncState = state;
+      if (typeof state.setIndex === 'number') studentSetIndex = state.setIndex;
       document.getElementById('studentGameSelect').value = state.key;
-      document.getElementById('studentActiveGameBanner').textContent = `Soal Aktif: Game ${state.key} — ${state.title}`;
+      const setLabel = QUESTION_SETS[studentSetIndex]?.name || 'Paket 1';
+      document.getElementById('studentActiveGameBanner').textContent = `Soal Aktif: Game ${state.key} — ${state.title} (${setLabel})`;
       document.getElementById('studentFeedbackBox').classList.add('hidden');
       document.getElementById('studentAnswerInput').value = '';
     }
@@ -1119,45 +979,48 @@
         return;
       }
 
-      // Ambil kunci jawaban tetap dari soal game yang dipilih
-      const expected = FIXED_QUESTIONS[gameKey].answer;
+      // Ambil kunci jawaban dari paket soal aktif yang tersinkronisasi
+      const activeSet = QUESTION_SETS[studentSetIndex] || QUESTION_SETS[0];
+      const expected = activeSet[gameKey].answer;
 
       const isCorrect = (gameKey === 'E')
         ? (rawAns === expected)
         : (Number(rawAns) === Number(expected));
 
-      if (!isCorrect) {
-        fb.className = 'mt-4 p-3.5 rounded-xl text-center text-sm font-bold bg-rose-500/20 border border-rose-500 text-rose-300';
-        fb.textContent = '❌ Jawaban belum tepat, ayo periksa kembali hitunganmu!';
+      if (isCorrect) {
+        fb.className = 'mt-4 p-3.5 rounded-xl text-center text-sm font-bold bg-emerald-500/20 border border-emerald-400 text-emerald-300';
+        fb.textContent = `🎉 BENAR! Hebat ${name} (${kelas}), lihat layar utama sekarang!`;
         fb.classList.remove('hidden');
-        return;
+
+        const winId = `${name}_${kelas}_${gameKey}_${Date.now()}`;
+        const winPayload = {
+          type: 'STUDENT_WIN',
+          winId: winId,
+          name: name,
+          kelas: kelas,
+          gameKey: gameKey,
+          gameTitle: GAME_META[gameKey].title,
+          createdAt: Date.now()
+        };
+
+        bc.postMessage(winPayload);
+        if (studentHostConn && studentHostConn.open) {
+          studentHostConn.send(winPayload);
+        }
+
+        if (db && connectedRoomCode) {
+          try {
+            const winsCol = collection(db, 'artifacts', appId, 'public', 'data', 'room_' + connectedRoomCode + '_wins');
+            await addDoc(winsCol, winPayload);
+          } catch (err) {}
+        }
+
+        document.getElementById('studentAnswerInput').value = '';
+      } else {
+        fb.className = 'mt-4 p-3.5 rounded-xl text-center text-sm font-bold bg-rose-500/20 border border-rose-500 text-rose-300';
+        fb.textContent = `❌ Jawaban belum tepat, coba periksa kembali hitunganmu!`;
+        fb.classList.remove('hidden');
       }
-
-      fb.className = 'mt-4 p-3.5 rounded-xl text-center text-sm font-bold bg-emerald-500/20 border border-emerald-400 text-emerald-300';
-      fb.textContent = `🎉 BENAR! Selamat ${name} (${kelas}), lihat perolehan skormu di layar utama!`;
-      fb.classList.remove('hidden');
-
-      const winPayload = {
-        id: crypto.randomUUID(),
-        type: 'STUDENT_WIN',
-        name: name,
-        kelas: kelas,
-        gameKey: gameKey,
-        gameTitle: GAME_META[gameKey].title
-      };
-
-      // Kirim sinyal kemenangan melalui semua jalur (BroadcastChannel, PeerJS, Firestore)
-      bc.postMessage(winPayload);
-      if (studentConn && studentConn.open) studentConn.send(winPayload);
-
-      if (db && currentUser && connectedRoomCode) {
-        try {
-          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', connectedRoomCode);
-          await setDoc(roomRef, { latestWin: winPayload }, { merge: true });
-        } catch (err) {}
-      }
-
-      document.getElementById('studentAnswerInput').value = '';
     };
   </script>
 </body>
