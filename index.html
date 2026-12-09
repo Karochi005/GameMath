@@ -208,9 +208,6 @@
           <button onclick="resetCurrentTimer()" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-cyan-400/50 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition cursor-pointer">
             ⏱️ Ulangi Timer
           </button>
-          <button onclick="togglePatternReveal()" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-400 hover:text-slate-950 transition cursor-pointer">
-            💡 Pola &amp; Kunci
-          </button>
           <button onclick="switchHostSection('hostMenu')" class="font-orbitron text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-500 text-slate-200 hover:bg-slate-700 transition cursor-pointer">
             ← Kembali ke Menu
           </button>
@@ -220,7 +217,6 @@
       <div class="flex-1 bg-slate-900/85 border border-purple-500/30 rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center">
         <p id="arenaInstruction" class="text-base sm:text-xl font-bold text-slate-100 max-w-3xl mb-6 leading-relaxed"></p>
         <div id="arenaStage" class="w-full flex items-center justify-center"></div>
-        <div id="patternBox" class="hidden mt-6 px-6 py-4 rounded-2xl bg-emerald-500/15 border border-emerald-400 text-emerald-300 text-sm sm:text-base font-semibold max-w-2xl"></div>
       </div>
     </section>
 
@@ -312,42 +308,6 @@
       </form>
 
       <div id="studentFeedbackBox" class="hidden mt-4 p-3.5 rounded-xl text-center text-sm font-bold"></div>
-    </div>
-  </div>
-
-  <!-- ==================== WINNER CELEBRATION MODAL ==================== -->
-  <div id="winnerModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-5">
-    <div class="animate-pop bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-emerald-400 rounded-3xl p-8 sm:p-10 max-w-lg w-full text-center neon-green-glow">
-      <div class="text-xs font-orbitron font-bold tracking-widest text-emerald-300 uppercase mb-2">🏫 SMPN 14 BAUBAU</div>
-      <div class="inline-block px-5 py-1.5 rounded-full bg-emerald-400 text-slate-950 font-orbitron font-black text-xs sm:text-sm mb-4">
-        🎉 JAWABAN BENAR!
-      </div>
-      <h2 id="modalWinnerName" class="font-orbitron text-2xl sm:text-4xl font-black text-white mb-2">NAMA SISWA</h2>
-      <p id="modalWinnerGame" class="text-cyan-300 font-bold text-base sm:text-lg mb-4">Telah menjawab benar soal Game A!</p>
-      <div class="inline-flex items-center gap-3 bg-amber-400/15 border border-amber-400/60 px-5 py-2.5 rounded-2xl mb-6">
-        <span class="text-xs font-bold text-amber-200 uppercase">Skor Diperoleh:</span>
-        <span id="modalWinnerScore" class="font-orbitron text-xl font-black text-amber-300">+1000 POIN</span>
-      </div>
-      <div>
-        <button onclick="closeWinnerModal()" class="font-orbitron font-black text-sm px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 hover:scale-105 transition cursor-pointer">
-          Lihat Papan Skor 🏆
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== WRONG ANSWER REAL-TIME MODAL ON MAIN SCREEN ==================== -->
-  <div id="wrongModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-5">
-    <div class="animate-pop bg-gradient-to-b from-rose-950/95 to-slate-950 border-2 border-rose-500 rounded-3xl p-8 sm:p-10 max-w-lg w-full text-center shadow-[0_0_50px_rgba(244,63,94,0.45)]">
-      <div class="text-xs font-orbitron font-bold tracking-widest text-rose-300 uppercase mb-2">🏫 SMPN 14 BAUBAU</div>
-      <div class="inline-block px-5 py-1.5 rounded-full bg-rose-500 text-white font-orbitron font-black text-xs sm:text-sm mb-4">
-        ❌ JAWABAN BELUM TEPAT!
-      </div>
-      <h2 id="modalWrongName" class="font-orbitron text-2xl sm:text-3xl font-black text-white mb-2">NAMA SISWA</h2>
-      <p id="modalWrongGame" class="text-rose-200 font-bold text-base sm:text-lg mb-5">Mencoba menjawab Game A — Jawaban belum sesuai!</p>
-      <button onclick="closeWrongModal()" class="font-orbitron font-black text-sm px-8 py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white transition cursor-pointer">
-        Lanjutkan Permainan
-      </button>
     </div>
   </div>
 
@@ -675,19 +635,24 @@
       }, 1000);
     }
 
+    let toastTimeout = null;
     function showHostToast(title, desc, variant = 'info') {
       const toast = document.getElementById('hostLiveToast');
       const titleEl = document.getElementById('hostToastTitle');
       const descEl = document.getElementById('hostToastDesc');
       titleEl.textContent = title;
       descEl.textContent = desc;
+      if (toastTimeout) clearTimeout(toastTimeout);
+
       if (variant === 'error') {
-        toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-4 rounded-2xl border-2 border-rose-500 bg-rose-950/95 text-rose-100 shadow-2xl text-center animate-pop backdrop-blur-md';
+        toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-4 rounded-2xl border-2 border-rose-500 bg-rose-950/95 text-rose-100 shadow-[0_0_40px_rgba(244,63,94,0.5)] text-center animate-pop backdrop-blur-md';
+      } else if (variant === 'success') {
+        toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-5 rounded-2xl border-2 border-emerald-400 bg-emerald-950/95 text-emerald-100 shadow-[0_0_45px_rgba(16,185,129,0.55)] text-center animate-pop backdrop-blur-md';
       } else {
         toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl px-6 py-4 rounded-2xl border-2 border-cyan-400 bg-slate-900/95 text-cyan-100 shadow-2xl text-center animate-pop backdrop-blur-md';
       }
       toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 4000);
+      toastTimeout = setTimeout(() => toast.classList.add('hidden'), 4500);
     }
 
     async function syncHostStateToAll() {
@@ -717,9 +682,11 @@
       if (data.type === 'STUDENT_WRONG') {
         playWrongBuzzer();
         const gameLabel = `${GAME_META[data.gameKey].badge}: ${data.gameTitle}`;
-        document.getElementById('modalWrongName').textContent = `${data.name} (${data.kelas})`;
-        document.getElementById('modalWrongGame').textContent = `Jawaban "${data.submittedAnswer}" pada ${gameLabel} BELUM TEPAT!`;
-        document.getElementById('wrongModal').classList.remove('hidden');
+        showHostToast(
+          `❌ JAWABAN SALAH • ${data.name} (${data.kelas})`,
+          `Jawaban "${data.submittedAnswer}" pada ${gameLabel} belum tepat!`,
+          'error'
+        );
         return;
       }
 
@@ -770,10 +737,6 @@
       }
     }
 
-    window.closeWrongModal = function() {
-      document.getElementById('wrongModal').classList.add('hidden');
-    };
-
     window.switchHostSection = function(secId) {
       document.querySelectorAll('.host-section').forEach(el => el.classList.add('hidden'));
       document.getElementById(secId).classList.remove('hidden');
@@ -799,10 +762,6 @@
       document.getElementById('arenaSetLabel').textContent = activeSet.name;
       document.getElementById('arenaInstruction').textContent = currentQuestion.instruction;
       document.getElementById('arenaStage').innerHTML = buildGameVisual(key, currentQuestion);
-
-      const patBox = document.getElementById('patternBox');
-      patBox.classList.add('hidden');
-      patBox.textContent = currentQuestion.pattern;
 
       switchHostSection('hostArena');
       startArenaTimer(meta.time);
@@ -868,10 +827,6 @@
       const s = String(sec % 60).padStart(2, '0');
       return `${m}:${s}`;
     }
-
-    window.togglePatternReveal = function() {
-      document.getElementById('patternBox').classList.toggle('hidden');
-    };
 
     function buildGameVisual(key, q) {
       if (key === 'A') {
@@ -976,10 +931,11 @@
 
     function showWinnerCelebration(entry) {
       playWinFanfare();
-      document.getElementById('modalWinnerName').textContent = `${entry.name} (${entry.kelas})`;
-      document.getElementById('modalWinnerGame').textContent = `Telah menjawab BENAR soal ${entry.gameLabel}!`;
-      document.getElementById('modalWinnerScore').textContent = `${entry.score} POIN (Sisa ${entry.remainingStr})`;
-      document.getElementById('winnerModal').classList.remove('hidden');
+      showHostToast(
+        `🎉 JAWABAN BENAR! • ${entry.name} (${entry.kelas})`,
+        `Berhasil menaklukkan ${entry.gameLabel} (+${entry.score} Poin • Sisa ${entry.remainingStr})!`,
+        'success'
+      );
 
       confetti({ particleCount: 150, spread: 85, origin: { y: 0.6 } });
       setTimeout(() => {
@@ -987,11 +943,6 @@
         confetti({ particleCount: 100, angle: 120, spread: 60, origin: { x: 1 } });
       }, 350);
     }
-
-    window.closeWinnerModal = function() {
-      document.getElementById('winnerModal').classList.add('hidden');
-      switchHostSection('hostScores');
-    };
 
     function loadLocalScores() {
       try {
